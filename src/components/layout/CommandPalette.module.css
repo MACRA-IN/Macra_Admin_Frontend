@@ -1,0 +1,108 @@
+.scrim {
+  position: fixed;
+  inset: 0;
+  background-color: rgba(31, 26, 29, 0.5);
+  z-index: var(--z-modal);
+  display: flex;
+  justify-content: center;
+  padding-top: 15vh;
+  padding-left: var(--space-4);
+  padding-right: var(--space-4);
+  animation: fadeIn var(--dur-fast) var(--ease-standard);
+}
+
+@keyframes fadeIn {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+.palette {
+  background-color: var(--surface);
+  border-radius: var(--radius-xl);
+  box-shadow: var(--shadow-modal);
+  width: 100%;
+  max-width: 620px;
+  max-height: 480px;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  animation: scaleDown var(--dur-fast) var(--ease-standard);
+}
+
+@keyframes scaleDown {
+  from {
+    transform: translateY(-8px) scale(0.98);
+    opacity: 0;
+  }
+  to {
+    transform: translateY(0) scale(1);
+    opacity: 1;
+  }
+}
+
+.searchHeader {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-4) var(--space-5);
+  border-bottom: 1px solid var(--border);
+}
+
+.searchInput {
+  flex: 1;
+  border: none;
+  outline: none;
+  font-size: var(--font-size-md);
+  font-family: var(--font-body);
+  color: var(--text-strong);
+  background: transparent;
+}
+
+.resultsList {
+  padding: var(--space-3);
+  overflow-y: auto;
+  list-style: none;
+}
+
+.resultGroupTitle {
+  font-size: 11px;
+  font-weight: 700;
+  text-transform: uppercase;
+  color: var(--text-muted);
+  padding: 8px 12px 4px;
+}
+
+.resultItem {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 10px 12px;
+  border-radius: var(--radius-md);
+  cursor: pointer;
+  transition: background-color var(--dur-fast);
+}
+
+.resultItem:hover {
+  background-color: var(--pink-50);
+}
+
+.resultItemTitle {
+  font-weight: 600;
+  color: var(--text-strong);
+  font-size: var(--font-size-base);
+}
+
+.resultItemSubtitle {
+  font-size: var(--font-size-xs);
+  color: var(--text-muted);
+}
+
+.shortcutBadge {
+  font-size: 11px;
+  padding: 2px 6px;
+  border-radius: var(--radius-sm);
+  background: var(--surface-alt);
+  border: 1px solid var(--border);
+  color: var(--text-muted);
+}
+

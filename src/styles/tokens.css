@@ -1,0 +1,96 @@
+:root {
+  /* Brand */
+  --color-neon-pink: #FF2B85;      /* primary */
+  --color-snow: #FFFBFC;           /* app background */
+  --color-pastel-petal: #FFCAE4;   /* secondary panels, selective use */
+
+  /* Pink scale derived from brand */
+  --pink-50:  #FFF1F7;
+  --pink-100: #FFE0EE;
+  --pink-200: #FFCAE4;  /* = Pastel Petal */
+  --pink-300: #FF9CC8;
+  --pink-400: #FF5FA3;
+  --pink-500: #FF2B85;  /* = Neon Pink */
+  --pink-600: #E01572;  /* hover */
+  --pink-700: #BA0F5E;  /* pressed / text-on-light-pink */
+  --pink-800: #8C0B47;
+
+  /* Neutrals */
+  --text-strong: #1F1A1D;          /* dark charcoal, main text */
+  --text-body:   #3B3338;
+  --text-muted:  #6E636A;
+  --border:      #EDE3E8;          /* soft neutral */
+  --surface:     #FFFFFF;
+  --surface-alt: #FFFBFC;
+
+  /* Semantic status */
+  --success: #16A34A;  --success-bg: #E8F7EE;
+  --warning: #D97706;  --warning-bg: #FFF4DE;
+  --danger:  #DC2626;  --danger-bg:  #FDEBEC;
+  --info:    #2563EB;  --info-bg:    #E8F0FE;
+
+  /* Spacing */
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 20px;
+  --space-6: 24px;
+  --space-7: 28px;
+  --space-8: 32px;
+  --space-9: 36px;
+  --space-10: 40px;
+  --space-11: 44px;
+  --space-12: 48px;
+
+  /* Border radius */
+  --radius-sm: 8px;
+  --radius-md: 12px;
+  --radius-lg: 16px;
+  --radius-xl: 24px;
+  --radius-pill: 999px;
+
+  /* Shadows */
+  --shadow-card: 0 4px 20px rgba(255, 43, 133, 0.06);
+  --shadow-hover: 0 10px 30px rgba(255, 43, 133, 0.14);
+  --shadow-modal: 0 24px 64px rgba(31, 26, 29, 0.22);
+
+  /* Typography */
+  --font-heading: 'Poppins', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  --font-body: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+
+  /* Font sizes */
+  --font-size-xs: 12px;
+  --font-size-sm: 13px;
+  --font-size-base: 14px;
+  --font-size-md: 16px;
+  --font-size-lg: 18px;
+  --font-size-xl: 20px;
+  --font-size-2xl: 24px;
+  --font-size-3xl: 30px;
+  --font-size-4xl: 36px;
+
+  /* Layout */
+  --sidebar-width: 264px;
+  --sidebar-collapsed-width: 80px;
+  --topbar-height: 72px;
+  --content-max-width: 1600px;
+  --page-padding: 24px;
+  --page-padding-mobile: 16px;
+
+  /* Z-indices */
+  --z-sidebar: 40;
+  --z-topbar: 50;
+  --z-dropdown: 60;
+  --z-drawer: 70;
+  --z-modal: 80;
+  --z-toast: 90;
+
+  /* Transitions & Motion */
+  --ease-standard: cubic-bezier(0.2, 0, 0, 1);
+  --ease-emphasized: cubic-bezier(0.3, 0, 0, 1.2);
+  --dur-fast: 120ms;
+  --dur-base: 200ms;
+  --dur-slow: 320ms;
+}
+

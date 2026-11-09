@@ -1,0 +1,27 @@
+/* Typography styles */
+.text-xs { font-size: var(--font-size-xs); line-height: 16px; }
+.text-sm { font-size: var(--font-size-sm); line-height: 18px; }
+.text-base { font-size: var(--font-size-base); line-height: 20px; }
+.text-md { font-size: var(--font-size-md); line-height: 24px; }
+.text-lg { font-size: var(--font-size-lg); line-height: 26px; }
+.text-xl { font-size: var(--font-size-xl); line-height: 28px; }
+.text-2xl { font-size: var(--font-size-2xl); line-height: 32px; }
+.text-3xl { font-size: var(--font-size-3xl); line-height: 36px; }
+
+.font-heading { font-family: var(--font-heading); }
+.font-body { font-family: var(--font-body); }
+
+.font-normal { font-weight: 400; }
+.font-medium { font-weight: 500; }
+.font-semibold { font-weight: 600; }
+.font-bold { font-weight: 700; }
+
+.text-strong { color: var(--text-strong); }
+.text-body { color: var(--text-body); }
+.text-muted { color: var(--text-muted); }
+.text-pink { color: var(--pink-700); }
+.text-success { color: var(--success); }
+.text-warning { color: var(--warning); }
+.text-danger { color: var(--danger); }
+.text-info { color: var(--info); }
+

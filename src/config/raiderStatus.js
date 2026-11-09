@@ -1,0 +1,28 @@
+// MAP TO BACKEND STATE MACHINE
+export const RAIDER_STATUS = {
+  IDLE: 'IDLE',
+  ASSIGNED: 'ASSIGNED',
+  AT_KITCHEN: 'AT_KITCHEN',
+  EN_ROUTE: 'EN_ROUTE',
+  DELIVERING: 'DELIVERING',
+  OFFLINE: 'OFFLINE',
+};
+
+export const RAIDER_STATUS_LABELS = {
+  [RAIDER_STATUS.IDLE]: 'Idle / Available',
+  [RAIDER_STATUS.ASSIGNED]: 'Order Assigned',
+  [RAIDER_STATUS.AT_KITCHEN]: 'At Kitchen',
+  [RAIDER_STATUS.EN_ROUTE]: 'En Route to Customer',
+  [RAIDER_STATUS.DELIVERING]: 'Delivering Order',
+  [RAIDER_STATUS.OFFLINE]: 'Offline',
+};
+
+export const RAIDER_STATUS_VARIANTS = {
+  [RAIDER_STATUS.IDLE]: 'success',
+  [RAIDER_STATUS.ASSIGNED]: 'info',
+  [RAIDER_STATUS.AT_KITCHEN]: 'warning',
+  [RAIDER_STATUS.EN_ROUTE]: 'primary',
+  [RAIDER_STATUS.DELIVERING]: 'primary',
+  [RAIDER_STATUS.OFFLINE]: 'muted',
+};
+

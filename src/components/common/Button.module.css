@@ -1,0 +1,124 @@
+.button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
+  border-radius: var(--radius-md);
+  font-family: var(--font-body);
+  font-weight: 600;
+  text-decoration: none;
+  cursor: pointer;
+  border: 1px solid transparent;
+  transition: background-color var(--dur-fast) var(--ease-standard),
+              transform var(--dur-fast) var(--ease-standard),
+              box-shadow var(--dur-fast) var(--ease-standard),
+              border-color var(--dur-fast) var(--ease-standard);
+  white-space: nowrap;
+}
+
+.button:hover:not(:disabled) {
+  transform: translateY(-1px);
+}
+
+.button:active:not(:disabled) {
+  transform: scale(0.98);
+}
+
+.button:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+  transform: none !important;
+}
+
+/* Sizes */
+.size-sm {
+  padding: 6px 12px;
+  font-size: var(--font-size-xs);
+  min-height: 32px;
+}
+
+.size-md {
+  padding: 8px 16px;
+  font-size: var(--font-size-base);
+  min-height: 40px;
+}
+
+.size-lg {
+  padding: 12px 24px;
+  font-size: var(--font-size-md);
+  min-height: 48px;
+}
+
+.size-icon {
+  padding: 8px;
+  min-height: 36px;
+  min-width: 36px;
+  border-radius: var(--radius-pill);
+}
+
+/* Variants */
+.variant-primary {
+  background-color: var(--pink-500);
+  color: #FFFFFF;
+  box-shadow: 0 2px 8px rgba(255, 43, 133, 0.25);
+}
+
+.variant-primary:hover:not(:disabled) {
+  background-color: var(--pink-600);
+  box-shadow: 0 4px 12px rgba(255, 43, 133, 0.35);
+}
+
+.variant-secondary {
+  background-color: var(--pink-50);
+  color: var(--pink-700);
+  border-color: var(--pink-200);
+}
+
+.variant-secondary:hover:not(:disabled) {
+  background-color: var(--pink-100);
+}
+
+.variant-outline {
+  background-color: transparent;
+  color: var(--text-strong);
+  border-color: var(--border);
+}
+
+.variant-outline:hover:not(:disabled) {
+  background-color: var(--surface-alt);
+  border-color: var(--pink-300);
+}
+
+.variant-ghost {
+  background-color: transparent;
+  color: var(--text-body);
+}
+
+.variant-ghost:hover:not(:disabled) {
+  background-color: var(--pink-50);
+  color: var(--pink-700);
+}
+
+.variant-danger {
+  background-color: var(--danger);
+  color: #FFFFFF;
+}
+
+.variant-danger:hover:not(:disabled) {
+  background-color: #B91C1C;
+}
+
+/* Spinner */
+.spinner {
+  width: 16px;
+  height: 16px;
+  border: 2px solid currentColor;
+  border-right-color: transparent;
+  border-radius: 50%;
+  animation: spin 0.75s linear infinite;
+}
+
+@keyframes spin {
+  to { transform: rotate(360deg); }
+}
+

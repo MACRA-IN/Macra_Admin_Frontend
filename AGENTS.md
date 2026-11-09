@@ -1,41 +1,23 @@
-This is an Expo/React Native mobile application. Prioritize mobile-first patterns, performance, and cross-platform compatibility.
+# Autonomous AI Agent Engineering Guidelines: Macra Admin
 
-## Expo has changed — do not trust your training data
+## 1. Project Context
+Macra Admin is the central web dashboard for the Macra cloud-kitchen ecosystem. The platform serves internal management roles across 16 core business modules using Expo (SDK 58) for Web, Expo Router, CSS Modules, TanStack Query, and Recharts.
 
-Expo ships breaking changes every SDK release. APIs you remember are likely renamed, moved, or removed. Before writing any code that touches an Expo, EAS, or React Native API:
+---
 
-1. Read the major version of the `expo` package in `package.json`.
-2. Fetch the matching versioned docs: `https://docs.expo.dev/versions/v<major>.0.0/`
-3. For anything else, fetch https://docs.expo.dev/llms.txt — an index of all Expo docs with corrections to common LLM misconceptions. Follow its links to the specific page you need; never answer from memory.
+## 2. The 14 Golden Rules
 
-## Commands
-
-Use `bunx` instead of `npx` if the project uses bun (`bun.lock` present).
-
-```bash
-npx expo install <package>  # ALWAYS use instead of npm/yarn/pnpm/bun add — resolves SDK-compatible versions
-npx expo start              # start the dev server
-npx expo lint               # lint
-npx tsc --noEmit            # typecheck
-npx expo-doctor             # diagnose dependency and config issues
-npx expo install --fix      # fix incompatible package versions
-```
-
-Run lint and typecheck before declaring any task done.
-
-## Navigation & Routing
-
-- Use **Expo Router** for all navigation. Routes live in `src/app/` — every file there is a screen, `_layout.tsx` files define navigators. Keep non-route code (components, hooks, utils) outside `src/app/`.
-- Import `Link`, `router`, and `useLocalSearchParams` from `expo-router`.
-- Docs: https://docs.expo.dev/router/introduction.md
-
-## Building with EAS
-
-Use EAS to build, sign, and submit the app in the cloud (`eas build`, `eas submit`) and to ship over-the-air updates (`eas update`) — no local Xcode or Android Studio required. Run EAS CLI as `bunx eas-cli <command>` in Bun projects, or `npx eas-cli@latest <command>` otherwise; substitute that for bare `eas` in docs examples.
-Docs: https://docs.expo.dev/eas/index.md
-
-## Rules
-
-- If `ios/` and `android/` directories do not exist, they are generated (Continuous Native Generation). Never create or edit them by hand — configure native behavior in `app.json` and config plugins.
-- Expo Go only includes its bundled native modules. After adding a library with native code, the app needs a development build: `npx expo run:ios|android` locally, or `eas build --profile development`.
-- Prefer recommended Expo modules over third-party libraries, and check your available skills before adding dependencies. Docs: https://docs.expo.dev/versions/latest/index.md
+1. **Never Duplicate Business Entities:** Admin consumes the shared backend and PostgreSQL database. In mock mode, mock data models strictly mirror the planned shared schema.
+2. **Centralized Status State Machines:** All status enums live strictly in `src/config/*Status.js` tagged `// MAP TO BACKEND STATE MACHINE`. The UI never allows arbitrary or illegal status jumps (e.g., `PREPARING` → `DELIVERED` is forbidden).
+3. **Frontend Permissions are UX, Not Security:** Every permission gate (`can(user, module, action)`) must include an inline code comment documenting the corresponding backend authorization rule.
+4. **Zero Secrets in Frontend:** Only public variables prefixed with `EXPO_PUBLIC_` may exist in client code. Payment private keys, database URLs, and JWT signing keys belong solely to the Stage B backend.
+5. **Transparency in Mock Data:** A persistent `SampleDataBanner` must be visible whenever `EXPO_PUBLIC_USE_MOCK=true`. GPS coordinates must be explicitly marked as "Simulated".
+6. **Backend Authoritative on Money:** Pricing calculations, tax breakdowns, and coupon evaluations are computed by the service layer. The client never calculates authoritative invoice totals.
+7. **Money in Integer Paise:** All currency values are passed and stored as integer paise (e.g., ₹249.00 = `24900`). Edge formatting using `en-IN` applies only at the display layer.
+8. **Critical Actions Require Reasons & Auditing:** Destructive or high-impact actions (cancelling orders, issuing refunds, reassigning raiders, publishing dishes, deactivating accounts) must prompt a `ConfirmDialog` with a mandatory reason field and log an entry to the audit log.
+9. **Universal State Handling:** Every view and async component must explicitly handle Loading (Skeleton), Empty, Error (with retry button), and Forbidden states.
+10. **Accessibility First (WCAG 2.1 AA):** Use semantic HTML landmarks (`header`, `main`, `aside`, `nav`, `section`, `table`), keyboard navigation, visible pink focus rings (`--pink-500` 2px outline offset 2px), and appropriate ARIA attributes.
+11. **Performance & Optimization:** Debounce search inputs (300ms), lazy-load heavy components (maps, charts), and memoize table rows.
+12. **No Dead UI:** Every button must either trigger a functional mock action or be clearly disabled with an explanatory tooltip referencing Stage B backend integration.
+13. **Documentation Parity:** Any modification to schemas, routes, or permissions must be immediately reflected in `docs/` and `docs/PLAN.md`.
+14. **Clean Code Standards:** Functional components, CSS Modules (`*.module.css`) consuming `src/styles/tokens.css`, JSDoc type definitions for all entities, and zero ESLint errors.
