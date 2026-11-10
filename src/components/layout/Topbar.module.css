@@ -1,7 +1,7 @@
 .topbar {
-  height: var(--topbar-height, 72px);
+  height: var(--topbar-height, 64px);
   background-color: var(--surface, #FFFFFF);
-  border-bottom: 1px solid var(--border, #EDE3E8);
+  border-bottom: 1px solid var(--border, #E5E7EB);
   padding: 0 var(--space-6, 24px);
   display: flex;
   align-items: center;
@@ -9,7 +9,6 @@
   position: sticky;
   top: 0;
   z-index: var(--z-topbar, 50);
-  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.02);
   box-sizing: border-box;
 }
 
@@ -21,18 +20,19 @@
 
 .hamburgerBtn {
   background: none;
-  border: none;
-  color: var(--text-strong, #1F1A1D);
+  border: 1px solid var(--border, #E5E7EB);
+  color: var(--text-strong, #111827);
   cursor: pointer;
-  padding: 8px;
-  border-radius: var(--radius-md, 12px);
+  padding: 6px;
+  border-radius: var(--radius-sm, 6px);
   display: flex;
   align-items: center;
   justify-content: center;
+  transition: background-color var(--dur-fast, 120ms);
 }
 
 .hamburgerBtn:hover {
-  background-color: var(--surface-alt, #FFFBFC);
+  background-color: var(--surface-alt, #F9FAFB);
 }
 
 @media (min-width: 1024px) {
@@ -44,36 +44,53 @@
 .searchTrigger {
   display: flex;
   align-items: center;
-  gap: var(--space-2, 8px);
-  background-color: var(--surface-alt, #FFFBFC);
-  border: 1px solid var(--border, #EDE3E8);
-  border-radius: var(--radius-pill, 999px);
-  padding: 8px 16px;
+  justify-content: space-between;
+  background-color: var(--surface-alt, #F9FAFB);
+  border: 1px solid var(--border, #E5E7EB);
+  border-radius: var(--radius-sm, 6px);
+  padding: 7px 12px;
   cursor: pointer;
-  color: var(--text-muted, #6E636A);
+  color: var(--text-muted, #6B7280);
   font-size: var(--font-size-sm, 13px);
-  width: 240px;
+  width: 250px;
   transition: all var(--dur-fast, 120ms);
 }
 
 .searchTrigger:hover {
-  border-color: var(--pink-300, #FF9CC8);
+  border-color: #D1D5DB;
   background-color: #FFFFFF;
+}
+
+.searchContent {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.keycap {
+  font-size: 11px;
+  font-family: inherit;
+  font-weight: 500;
+  padding: 2px 6px;
+  background-color: #FFFFFF;
+  border: 1px solid var(--border, #E5E7EB);
+  border-radius: var(--radius-xs, 4px);
+  color: var(--text-muted, #6B7280);
 }
 
 .rightSection {
   display: flex;
   align-items: center;
-  gap: var(--space-4, 16px);
+  gap: var(--space-3, 12px);
 }
 
 .citySelect {
-  background-color: var(--surface-alt, #FFFBFC);
-  border: 1px solid var(--border, #EDE3E8);
-  border-radius: var(--radius-pill, 999px);
-  padding: 7px 14px;
+  background-color: var(--surface, #FFFFFF);
+  border: 1px solid var(--border, #E5E7EB);
+  border-radius: var(--radius-sm, 6px);
+  padding: 7px 12px;
   font-size: var(--font-size-sm, 13px);
-  color: var(--text-strong, #1F1A1D);
+  color: var(--text-strong, #111827);
   font-weight: 500;
   cursor: pointer;
   outline: none;
@@ -84,13 +101,15 @@
   border-color: var(--pink-500, #FF2B85);
 }
 
-.iconBtn {
+.iconBtn,
+.iconButton {
   background: none;
-  border: none;
-  color: var(--text-strong, #1F1A1D);
+  border: 1px solid var(--border, #E5E7EB);
+  color: var(--text-strong, #111827);
   cursor: pointer;
-  padding: 8px;
-  border-radius: var(--radius-md, 12px);
+  width: 36px;
+  height: 36px;
+  border-radius: var(--radius-sm, 6px);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -98,68 +117,81 @@
   transition: background-color var(--dur-fast, 120ms);
 }
 
-.iconBtn:hover {
-  background-color: var(--surface-alt, #FFFBFC);
+.iconBtn:hover,
+.iconButton:hover {
+  background-color: var(--surface-alt, #F9FAFB);
 }
 
-.notifDot {
+.notifDot,
+.unreadDot {
   position: absolute;
-  top: 6px;
-  right: 6px;
-  width: 8px;
-  height: 8px;
+  top: 7px;
+  right: 7px;
+  width: 7px;
+  height: 7px;
   background-color: var(--pink-500, #FF2B85);
-  border-radius: var(--radius-pill, 999px);
-  border: 2px solid #FFFFFF;
+  border-radius: 50%;
+  border: 1.5px solid #FFFFFF;
 }
 
-.profileTrigger {
+.profileTrigger,
+.userMenu {
   display: flex;
   align-items: center;
-  gap: var(--space-3, 12px);
+  gap: 10px;
   background: none;
-  border: none;
+  border: 1px solid transparent;
   cursor: pointer;
   padding: 4px 8px;
-  border-radius: var(--radius-pill, 999px);
-  transition: background-color var(--dur-fast, 120ms);
+  border-radius: var(--radius-sm, 6px);
+  transition: all var(--dur-fast, 120ms);
+  user-select: none;
+  flex-shrink: 0;
 }
 
-.profileTrigger:hover {
-  background-color: var(--surface-alt, #FFFBFC);
+.profileTrigger:hover,
+.userMenu:hover {
+  background-color: var(--surface-alt, #F9FAFB);
+  border-color: var(--border, #E5E7EB);
 }
 
 .avatar {
-  width: 36px;
-  height: 36px;
-  border-radius: var(--radius-pill, 999px);
-  background: linear-gradient(135deg, var(--pink-400, #FF5FA3), var(--pink-600, #E01572));
+  width: 32px;
+  height: 32px;
+  border-radius: var(--radius-sm, 6px);
+  background-color: #1F2937;
   color: #FFFFFF;
-  font-weight: 700;
-  font-size: 14px;
+  font-weight: 600;
+  font-size: 12px;
   display: flex;
   align-items: center;
   justify-content: center;
+  flex-shrink: 0;
 }
 
 .userInfo {
   display: flex;
   flex-direction: column;
   text-align: left;
+  white-space: nowrap;
+  flex-shrink: 0;
 }
 
 .userName {
   font-size: var(--font-size-sm, 13px);
-  font-weight: 600;
-  color: var(--text-strong, #1F1A1D);
-  line-height: 1.2;
+  font-weight: 500;
+  color: var(--text-strong, #111827);
+  line-height: 1.25;
+  white-space: nowrap;
 }
 
 .userRole {
-  font-size: 11px;
-  color: var(--pink-700, #BA0F5E);
-  font-weight: 600;
+  font-size: 10.5px;
+  color: var(--text-muted, #6B7280);
+  font-weight: 500;
   text-transform: uppercase;
+  letter-spacing: 0.04em;
+  white-space: nowrap;
 }
 
 @media (max-width: 767px) {

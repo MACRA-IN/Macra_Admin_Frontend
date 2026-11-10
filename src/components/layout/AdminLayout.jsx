@@ -3,7 +3,6 @@ import styles from './AdminLayout.module.css';
 import { Sidebar } from './Sidebar';
 import { Topbar } from './Topbar';
 import { SampleDataBanner } from '../common/SampleDataBanner';
-import { DevRoleSwitcher } from './DevRoleSwitcher';
 
 export function AdminLayout({ children, pageTitle }) {
   const [isSidebarCollapsed, setIsSidebarCollapsed] = useState(false);
@@ -28,8 +27,6 @@ export function AdminLayout({ children, pageTitle }) {
           {children}
         </main>
       </div>
-
-      <DevRoleSwitcher />
     </div>
   );
 }

@@ -1,185 +1,297 @@
 import React, { useState } from 'react';
 import { useLocalSearchParams, useRouter } from 'expo-router';
+import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
+import { customersService, ordersService } from '../../../src/services';
 import { formatCurrency } from '../../../src/utils/format';
 import { formatDate } from '../../../src/utils/dates';
 import { Button } from '../../../src/components/common/Button';
 import { StatusBadge } from '../../../src/components/common/StatusBadge';
 import { ConfirmDialog } from '../../../src/components/common/ConfirmDialog';
+import { PageHeader } from '../../../src/components/common/PageHeader';
 import { useToast } from '../../../src/components/common/Toast';
-import { ArrowLeft, User, Phone, Mail, MapPin, CreditCard, ShoppingBag, ShieldAlert } from 'lucide-react';
+import {
+  ArrowLeft,
+  User,
+  Phone,
+  Mail,
+  MapPin,
+  CreditCard,
+  ShoppingBag,
+  ShieldAlert,
+  CheckCircle2,
+} from 'lucide-react';
 
 export default function CustomerProfilePage() {
   const { id } = useLocalSearchParams();
   const router = useRouter();
+  const queryClient = useQueryClient();
   const { addToast } = useToast();
 
-  const [status, setStatus] = useState('ACTIVE');
-  const [isSuspendModalOpen, setIsSuspendModalOpen] = useState(false);
+  const [isStatusModalOpen, setIsStatusModalOpen] = useState(false);
 
-  const customer = {
-    id: id || 'cust-101',
-    name: 'Priya Sundaram',
-    phone: '+91 98888 12345',
-    email: 'priya.sundaram@gmail.com',
-    city: 'Hyderabad',
-    loyaltyTier: 'Gold Member',
-    joinedAt: '2026-01-12T00:00:00Z',
-    lifetimeSpendPaise: 845000,
-    addresses: [
-      { id: 'addr-1', type: 'HOME', text: 'Flat 402, Aditya Empress Towers, Shaikpet, Hyderabad 500008', isDefault: true },
-      { id: 'addr-2', type: 'WORK', text: 'Building 12B, Mindspace IT Park, Madhapur, Hyderabad 500081' },
-    ],
-    orders: [
-      { id: 'MAC-2026-00125', date: '2026-11-09T14:40:00Z', items: 'High-Protein Chicken Bowl, Avocado Detox', total: 56290, status: 'PREPARING' },
-      { id: 'MAC-2026-00094', date: '2026-11-05T12:30:00Z', items: 'Keto Paneer Tikka Salad', total: 32900, status: 'DELIVERED' },
-      { id: 'MAC-2026-00072', date: '2026-10-28T19:15:00Z', items: 'Salmon Quinoa Bowl', total: 48900, status: 'DELIVERED' },
-    ],
-    maskedPaymentMethods: [
-      { id: 'pm-1', type: 'UPI', detail: 'priya.sundaram@okaxis', isDefault: true },
-      { id: 'pm-2', type: 'Card', detail: 'HDFC Bank Visa ending in **** 4912' },
-    ],
-  };
+  const { data: customerData, isLoading } = useQuery({
+    queryKey: ['customerDetail', id],
+    queryFn: () => customersService.getCustomerById(id || 'cust-101'),
+  });
 
-  const handleToggleStatus = (reason) => {
-    const nextStatus = status === 'ACTIVE' ? 'SUSPENDED' : 'ACTIVE';
-    setStatus(nextStatus);
-    addToast({
-      type: 'info',
-      title: 'Account Status Updated',
-      message: `Customer account is now ${nextStatus}. Reason logged.`,
-    });
-    setIsSuspendModalOpen(false);
-  };
+  const { data: customerOrdersData } = useQuery({
+    queryKey: ['customerOrders', id],
+    queryFn: () => ordersService.getOrders({ search: customerData?.data?.name, limit: 5 }),
+    enabled: !!customerData?.data,
+  });
+
+  const customer = customerData?.data;
+  const orders = customerOrdersData?.data || [];
+
+  const updateStatusMutation = useMutation({
+    mutationFn: (reason) => {
+      const nextStatus = customer.status === 'ACTIVE' ? 'SUSPENDED' : 'ACTIVE';
+      return customersService.updateCustomerStatus(customer.id, { status: nextStatus, reason });
+    },
+    onSuccess: (res) => {
+      queryClient.invalidateQueries(['customerDetail', id]);
+      queryClient.invalidateQueries(['customersList']);
+      addToast({
+        type: 'info',
+        title: 'Account Status Updated',
+        message: `Customer account status is now ${res.data.status}. Reason logged.`,
+      });
+      setIsStatusModalOpen(false);
+    },
+  });
+
+  if (isLoading || !customer) {
+    return <div style={{ padding: '24px' }}>Loading customer profile...</div>;
+  }
+
+  const isSuspended = customer.status === 'SUSPENDED';
 
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: '24px' }}>
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '16px' }}>
-        <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
-          <Button variant="outline" size="sm" onClick={() => router.back()}>
-            <ArrowLeft size={16} />
-          </Button>
+      <PageHeader
+        title={customer.name}
+        subtitle={`Customer ID: ${customer.id} • Registered in ${customer.cityName}`}
+        breadcrumbs={[
+          { label: 'Customers', href: '/customers' },
+          { label: customer.name },
+        ]}
+        actions={
+          <div style={{ display: 'flex', gap: '12px' }}>
+            <Button
+              variant={isSuspended ? 'primary' : 'outline'}
+              style={isSuspended ? {} : { color: 'var(--danger, #DC2626)', borderColor: 'var(--danger, #DC2626)' }}
+              leftIcon={<ShieldAlert size={16} />}
+              onClick={() => setIsStatusModalOpen(true)}
+            >
+              {isSuspended ? 'Reactivate Account' : 'Suspend Account'}
+            </Button>
+          </div>
+        }
+      />
+
+      {/* Profile Overview Card */}
+      <div
+        style={{
+          backgroundColor: 'var(--surface, #FFFFFF)',
+          border: '1px solid var(--border, #EDE3E8)',
+          borderRadius: 'var(--radius-lg, 16px)',
+          padding: '24px',
+          boxShadow: 'var(--shadow-card)',
+          display: 'grid',
+          gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))',
+          gap: '20px',
+        }}
+      >
+        <div style={{ display: 'flex', alignItems: 'center', gap: '16px' }}>
+          <img
+            src={customer.avatar || 'https://images.unsplash.com/photo-1494790108377-be9c29b29330?w=150'}
+            alt={customer.name}
+            style={{ width: '64px', height: '64px', borderRadius: '999px', objectFit: 'cover' }}
+          />
           <div>
-            <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-              <h1 style={{ fontSize: '24px', fontWeight: 700, color: 'var(--text-strong)' }}>
-                {customer.name}
-              </h1>
-              <StatusBadge variant={status === 'ACTIVE' ? 'success' : 'danger'}>
-                {status}
-              </StatusBadge>
-            </div>
-            <span style={{ fontSize: '13px', color: 'var(--text-muted)' }}>
-              Customer #{customer.id} • Joined on {formatDate(customer.joinedAt, 'date')}
-            </span>
+            <h2 style={{ fontSize: '18px', fontWeight: 700, color: 'var(--text-strong, #1F1A1D)' }}>
+              {customer.name}
+            </h2>
+            <StatusBadge variant={isSuspended ? 'danger' : 'success'}>
+              {customer.status}
+            </StatusBadge>
           </div>
         </div>
 
-        <Button
-          variant={status === 'ACTIVE' ? 'danger' : 'secondary'}
-          onClick={() => setIsSuspendModalOpen(true)}
+        <div>
+          <span style={{ fontSize: '12px', color: 'var(--text-muted, #6E636A)' }}>Contact Information</span>
+          <div style={{ fontSize: '14px', fontWeight: 600, marginTop: '4px' }}>{customer.phone}</div>
+          <div style={{ fontSize: '13px', color: 'var(--text-muted, #6E636A)' }}>{customer.email}</div>
+        </div>
+
+        <div>
+          <span style={{ fontSize: '12px', color: 'var(--text-muted, #6E636A)' }}>Lifetime Metrics</span>
+          <div style={{ fontSize: '18px', fontWeight: 700, color: 'var(--pink-700, #BA0F5E)', marginTop: '4px' }}>
+            {formatCurrency(customer.totalSpentPaise)}
+          </div>
+          <div style={{ fontSize: '12px', color: 'var(--text-muted, #6E636A)' }}>
+            {customer.totalOrders} total completed orders
+          </div>
+        </div>
+      </div>
+
+      {/* Grid: Delivery Addresses & Masked Payments */}
+      <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '20px' }}>
+        {/* Addresses */}
+        <section
+          style={{
+            backgroundColor: 'var(--surface, #FFFFFF)',
+            border: '1px solid var(--border, #EDE3E8)',
+            borderRadius: 'var(--radius-lg, 16px)',
+            padding: '20px',
+            boxShadow: 'var(--shadow-card)',
+          }}
         >
-          {status === 'ACTIVE' ? 'Suspend Account' : 'Reactivate Account'}
-        </Button>
-      </div>
-
-      <div style={{ display: 'grid', gridTemplateColumns: '2fr 1fr', gap: '24px' }}>
-        <div style={{ display: 'flex', flexDirection: 'column', gap: '24px' }}>
-          {/* Order History */}
-          <div style={{ backgroundColor: 'var(--surface)', padding: '20px', borderRadius: 'var(--radius-lg)', border: '1px solid var(--border)' }}>
-            <h2 style={{ fontSize: '16px', fontWeight: 600, marginBottom: '16px', display: 'flex', alignItems: 'center', gap: '8px' }}>
-              <ShoppingBag size={18} color="var(--pink-700)" /> Customer Order History
-            </h2>
-            <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '13px' }}>
-              <thead>
-                <tr style={{ borderBottom: '1px solid var(--border)', textAlign: 'left', color: 'var(--text-muted)' }}>
-                  <th style={{ padding: '8px 0' }}>ORDER ID</th>
-                  <th style={{ padding: '8px 0' }}>DATE</th>
-                  <th style={{ padding: '8px 0' }}>ITEMS</th>
-                  <th style={{ padding: '8px 0', textAlign: 'right' }}>TOTAL</th>
-                  <th style={{ padding: '8px 0', textAlign: 'right' }}>STATUS</th>
-                </tr>
-              </thead>
-              <tbody>
-                {customer.orders.map((o) => (
-                  <tr key={o.id} style={{ borderBottom: '1px solid var(--border)' }}>
-                    <td style={{ padding: '12px 0', fontWeight: 600, color: 'var(--pink-700)' }}>{o.id}</td>
-                    <td style={{ padding: '12px 0', color: 'var(--text-muted)' }}>{formatDate(o.date, 'date')}</td>
-                    <td style={{ padding: '12px 0' }}>{o.items}</td>
-                    <td style={{ padding: '12px 0', textAlign: 'right', fontWeight: 600 }}>{formatCurrency(o.total)}</td>
-                    <td style={{ padding: '12px 0', textAlign: 'right' }}>
-                      <StatusBadge variant={o.status === 'DELIVERED' ? 'success' : 'info'}>
-                        {o.status}
-                      </StatusBadge>
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
+          <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '16px' }}>
+            <MapPin size={18} color="var(--pink-500, #FF2B85)" />
+            <h3 style={{ fontSize: '16px', fontWeight: 600 }}>Verified Delivery Addresses</h3>
           </div>
 
-          {/* Delivery Addresses */}
-          <div style={{ backgroundColor: 'var(--surface)', padding: '20px', borderRadius: 'var(--radius-lg)', border: '1px solid var(--border)' }}>
-            <h2 style={{ fontSize: '16px', fontWeight: 600, marginBottom: '16px', display: 'flex', alignItems: 'center', gap: '8px' }}>
-              <MapPin size={18} color="var(--pink-700)" /> Saved Addresses
-            </h2>
-            <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
-              {customer.addresses.map((addr) => (
-                <div key={addr.id} style={{ padding: '12px', border: '1px solid var(--border)', borderRadius: '8px' }}>
-                  <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                    <span style={{ fontSize: '11px', fontWeight: 700, textTransform: 'uppercase', color: 'var(--pink-700)' }}>
-                      {addr.type}
+          <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
+            {customer.addresses?.map((addr) => (
+              <div
+                key={addr.id}
+                style={{
+                  padding: '12px',
+                  borderRadius: '12px',
+                  border: '1px solid var(--border, #EDE3E8)',
+                  backgroundColor: 'var(--surface-alt, #FFFBFC)',
+                }}
+              >
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                  <span style={{ fontWeight: 600, fontSize: '13px' }}>{addr.label}</span>
+                  {addr.isDefault && (
+                    <span style={{ fontSize: '11px', color: 'var(--pink-700, #BA0F5E)', fontWeight: 700 }}>
+                      DEFAULT
                     </span>
-                    {addr.isDefault && (
-                      <span style={{ fontSize: '10px', backgroundColor: 'var(--pink-50)', color: 'var(--pink-700)', padding: '1px 6px', borderRadius: '4px' }}>
-                        DEFAULT
-                      </span>
-                    )}
-                  </div>
-                  <div style={{ fontSize: '13px', marginTop: '4px' }}>{addr.text}</div>
+                  )}
                 </div>
-              ))}
-            </div>
-          </div>
-        </div>
-
-        {/* Right Info: Lifetime Spend & Masked Payments */}
-        <div style={{ display: 'flex', flexDirection: 'column', gap: '20px' }}>
-          <div style={{ backgroundColor: 'var(--surface)', padding: '20px', borderRadius: 'var(--radius-lg)', border: '1px solid var(--border)' }}>
-            <div style={{ fontSize: '12px', color: 'var(--text-muted)', fontWeight: 600 }}>LIFETIME SPEND</div>
-            <div style={{ fontSize: '26px', fontWeight: 800, color: 'var(--pink-700)', marginTop: '4px' }}>
-              {formatCurrency(customer.lifetimeSpendPaise)}
-            </div>
-            <div style={{ fontSize: '13px', color: 'var(--text-muted)', marginTop: '2px' }}>
-              Tier: <strong>{customer.loyaltyTier}</strong>
-            </div>
-          </div>
-
-          {/* Masked Payment Tokens (PCI SAQ-A compliant) */}
-          <div style={{ backgroundColor: 'var(--surface)', padding: '20px', borderRadius: 'var(--radius-lg)', border: '1px solid var(--border)' }}>
-            <h2 style={{ fontSize: '15px', fontWeight: 600, marginBottom: '12px', display: 'flex', alignItems: 'center', gap: '8px' }}>
-              <CreditCard size={16} /> Masked Payment Tokens
-            </h2>
-            <div style={{ display: 'flex', flexDirection: 'column', gap: '8px', fontSize: '13px' }}>
-              {customer.maskedPaymentMethods.map((pm) => (
-                <div key={pm.id} style={{ padding: '8px 12px', backgroundColor: 'var(--surface-alt)', borderRadius: '6px' }}>
-                  <div style={{ fontWeight: 600 }}>{pm.type}: {pm.detail}</div>
+                <div style={{ fontSize: '13px', color: 'var(--text-muted, #6E636A)', marginTop: '4px' }}>
+                  {addr.line1}, {addr.city} {addr.postalCode}
                 </div>
-              ))}
+              </div>
+            ))}
+          </div>
+        </section>
+
+        {/* Masked Payments */}
+        <section
+          style={{
+            backgroundColor: 'var(--surface, #FFFFFF)',
+            border: '1px solid var(--border, #EDE3E8)',
+            borderRadius: 'var(--radius-lg, 16px)',
+            padding: '20px',
+            boxShadow: 'var(--shadow-card)',
+          }}
+        >
+          <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '16px' }}>
+            <CreditCard size={18} color="var(--pink-500, #FF2B85)" />
+            <h3 style={{ fontSize: '16px', fontWeight: 600 }}>Saved Payment Methods</h3>
+          </div>
+
+          <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
+            <div
+              style={{
+                padding: '12px',
+                borderRadius: '12px',
+                border: '1px solid var(--border, #EDE3E8)',
+                backgroundColor: 'var(--surface-alt, #FFFBFC)',
+              }}
+            >
+              <div style={{ fontWeight: 600, fontSize: '13px' }}>UPI VPA (Razorpay Tokenized)</div>
+              <div style={{ fontSize: '13px', color: 'var(--text-muted, #6E636A)', marginTop: '4px' }}>
+                {customer.email.split('@')[0]}@okhdfcbank
+              </div>
+            </div>
+            <div
+              style={{
+                padding: '12px',
+                borderRadius: '12px',
+                border: '1px solid var(--border, #EDE3E8)',
+                backgroundColor: 'var(--surface-alt, #FFFBFC)',
+              }}
+            >
+              <div style={{ fontWeight: 600, fontSize: '13px' }}>Visa Debit (Masked Token)</div>
+              <div style={{ fontSize: '13px', color: 'var(--text-muted, #6E636A)', marginTop: '4px' }}>
+                •••• •••• •••• 4242 (Expires 08/28)
+              </div>
             </div>
           </div>
-        </div>
+        </section>
       </div>
 
+      {/* Recent Orders History Table */}
+      <section
+        style={{
+          backgroundColor: 'var(--surface, #FFFFFF)',
+          border: '1px solid var(--border, #EDE3E8)',
+          borderRadius: 'var(--radius-lg, 16px)',
+          padding: '20px',
+          boxShadow: 'var(--shadow-card)',
+        }}
+      >
+        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '16px' }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+            <ShoppingBag size={18} color="var(--pink-500, #FF2B85)" />
+            <h3 style={{ fontSize: '16px', fontWeight: 600 }}>Order History</h3>
+          </div>
+        </div>
+
+        <div style={{ overflowX: 'auto' }}>
+          <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '13px' }}>
+            <thead>
+              <tr style={{ borderBottom: '1px solid var(--border, #EDE3E8)', textAlign: 'left', color: 'var(--text-muted, #6E636A)' }}>
+                <th style={{ padding: '8px 12px' }}>Order ID</th>
+                <th style={{ padding: '8px 12px' }}>Kitchen Hub</th>
+                <th style={{ padding: '8px 12px' }}>Amount</th>
+                <th style={{ padding: '8px 12px' }}>Status</th>
+                <th style={{ padding: '8px 12px', textAlign: 'right' }}>Actions</th>
+              </tr>
+            </thead>
+            <tbody>
+              {orders.map((o) => (
+                <tr
+                  key={o.id}
+                  style={{ borderBottom: '1px solid var(--border, #EDE3E8)', cursor: 'pointer' }}
+                  onClick={() => router.push(`/orders/${o.id}`)}
+                >
+                  <td style={{ padding: '12px', fontWeight: 600, color: 'var(--pink-700, #BA0F5E)' }}>{o.id}</td>
+                  <td style={{ padding: '12px' }}>{o.kitchenName}</td>
+                  <td style={{ padding: '12px', fontWeight: 600 }}>{formatCurrency(o.total)}</td>
+                  <td style={{ padding: '12px' }}>
+                    <StatusBadge variant={o.status === 'DELIVERED' ? 'success' : o.status === 'CANCELLED' ? 'danger' : 'info'}>
+                      {o.status}
+                    </StatusBadge>
+                  </td>
+                  <td style={{ padding: '12px', textAlign: 'right' }}>
+                    <Button size="sm" variant="ghost" onClick={() => router.push(`/orders/${o.id}`)}>
+                      View Details
+                    </Button>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      {/* Mandatory Reason Dialog for Account Suspension / Reactivation */}
       <ConfirmDialog
-        isOpen={isSuspendModalOpen}
-        onClose={() => setIsSuspendModalOpen(false)}
-        title={status === 'ACTIVE' ? 'Suspend Customer Account?' : 'Reactivate Account?'}
-        description="Suspending an account temporarily disables their ability to place new orders or redeem loyalty wallet balances."
-        confirmLabel={status === 'ACTIVE' ? 'Suspend Account' : 'Reactivate Account'}
-        confirmVariant={status === 'ACTIVE' ? 'danger' : 'primary'}
+        isOpen={isStatusModalOpen}
+        onClose={() => setIsStatusModalOpen(false)}
+        title={isSuspended ? 'Reactivate Customer Account' : 'Suspend Customer Account'}
+        message={`Are you sure you want to ${isSuspended ? 'reactivate' : 'suspend'} ${customer.name}? This action will immediately update their ordering ability and log an audit entry.`}
+        confirmLabel={isSuspended ? 'Confirm Reactivation' : 'Confirm Suspension'}
         requireReason={true}
-        onConfirm={handleToggleStatus}
+        onConfirm={(reason) => updateStatusMutation.mutate(reason)}
+        isLoading={updateStatusMutation.isPending}
+        danger={!isSuspended}
       />
     </div>
   );
 }
-

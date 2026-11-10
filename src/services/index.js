@@ -1,25 +1,34 @@
+// Mock Services
 import { ordersMockService } from './mock/orders.mock';
-import { ordersApiService } from './api/orders.api';
 import { catalogMockService } from './mock/catalog.mock';
-import { catalogApiService } from './api/catalog.api';
 import { dashboardMockService } from './mock/dashboard.mock';
-import { dashboardApiService } from './api/dashboard.api';
 import { kitchensMockService } from './mock/kitchens.mock';
-import { kitchensApiService } from './api/kitchens.api';
 import { raidersMockService } from './mock/raiders.mock';
-import { raidersApiService } from './api/raiders.api';
 import { expansionMockService } from './mock/expansion.mock';
-import { expansionApiService } from './api/expansion.api';
 import { financeMockService } from './mock/finance.mock';
-import { financeApiService } from './api/finance.api';
 import { supportMockService } from './mock/support.mock';
-import { supportApiService } from './api/support.api';
 import { auditMockService } from './mock/audit.mock';
+import { customersMockService } from './mock/customers.mock';
+import { pricingMockService } from './mock/pricing.mock';
+import { campaignsMockService } from './mock/campaigns.mock';
+import { adminUsersMockService } from './mock/adminUsers.mock';
+import { settingsMockService } from './mock/settings.mock';
+
+// API Services (Prepared for Stage B)
+import { ordersApiService } from './api/orders.api';
+import { catalogApiService } from './api/catalog.api';
+import { dashboardApiService } from './api/dashboard.api';
+import { kitchensApiService } from './api/kitchens.api';
+import { raidersApiService } from './api/raiders.api';
+import { expansionApiService } from './api/expansion.api';
+import { financeApiService } from './api/finance.api';
+import { supportApiService } from './api/support.api';
 import { auditApiService } from './api/audit.api';
 
-// By default in Stage A, use mock services
+// Toggle between Mock and API layers
 const isMock = process.env.EXPO_PUBLIC_USE_MOCK !== 'false';
 
+// 14 Core Business Module Services
 export const ordersService = isMock ? ordersMockService : ordersApiService;
 export const catalogService = isMock ? catalogMockService : catalogApiService;
 export const dashboardService = isMock ? dashboardMockService : dashboardApiService;
@@ -29,4 +38,8 @@ export const expansionService = isMock ? expansionMockService : expansionApiServ
 export const financeService = isMock ? financeMockService : financeApiService;
 export const supportService = isMock ? supportMockService : supportApiService;
 export const auditService = isMock ? auditMockService : auditApiService;
-
+export const customersService = customersMockService;
+export const pricingService = pricingMockService;
+export const campaignsService = campaignsMockService;
+export const adminUsersService = adminUsersMockService;
+export const settingsService = settingsMockService;

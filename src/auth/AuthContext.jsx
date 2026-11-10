@@ -10,6 +10,7 @@ const AuthContext = createContext(null);
 const DEFAULT_USER = {
   id: 'usr_sa_01',
   email: 'superadmin@macra.in',
+  phone: '+919876543210',
   firstName: 'Priya',
   lastName: 'Sharma',
   role: ROLES.SUPER_ADMIN,
@@ -21,14 +22,47 @@ const DEFAULT_USER = {
 };
 
 export function AuthProvider({ children }) {
-  const [user, setUser] = useState(DEFAULT_USER);
+  const [user, setUser] = useState(null);
   const [activeCityId, setActiveCityId] = useState('ALL');
   const [isLoading, setIsLoading] = useState(false);
   const [sessionExpiredModalVisible, setSessionExpiredModalVisible] = useState(false);
 
-  // Initialize in-memory access token
-  useEffect(() => {
-    tokenStorage.setAccessToken('mock_jwt_access_token_macra_admin');
+  const sendOtp = useCallback(async (phone) => {
+    setIsLoading(true);
+    try {
+      await new Promise((r) => setTimeout(r, 500));
+      const cleanPhone = (phone || '').replace(/\D/g, '');
+      if (cleanPhone.length < 10) {
+        throw new Error('Please enter a valid 10-digit mobile number.');
+      }
+      return { success: true, message: 'OTP sent successfully', demoOtp: '123456' };
+    } finally {
+      setIsLoading(false);
+    }
+  }, []);
+
+  const loginWithPhone = useCallback(async (phone, otp) => {
+    setIsLoading(true);
+    try {
+      await new Promise((r) => setTimeout(r, 600));
+      const cleanPhone = (phone || '').replace(/\D/g, '');
+      if (cleanPhone.length < 10) {
+        throw new Error('Please enter a valid 10-digit mobile number.');
+      }
+      if (!otp || otp.trim().length !== 6) {
+        throw new Error('Please enter a valid 6-digit OTP code.');
+      }
+      const loggedUser = {
+        ...DEFAULT_USER,
+        phone: `+91${cleanPhone.slice(-10)}`,
+        lastLoginAt: new Date().toISOString(),
+      };
+      setUser(loggedUser);
+      tokenStorage.setAccessToken('mock_jwt_access_token_' + Date.now());
+      return { success: true, user: loggedUser };
+    } finally {
+      setIsLoading(false);
+    }
   }, []);
 
   const login = useCallback(async (email, password) => {
@@ -58,17 +92,24 @@ export function AuthProvider({ children }) {
     if (process.env.EXPO_PUBLIC_USE_MOCK !== 'true') return;
 
     const roleFirstNames = {
-      [ROLES.SUPER_ADMIN]: 'Priya (Super Admin)',
-      [ROLES.OPERATIONS_MANAGER]: 'Vikram (Ops Mgr)',
-      [ROLES.FINANCE_MANAGER]: 'Rohan (Finance Mgr)',
-      [ROLES.SUPPORT_MANAGER]: 'Ananya (Support Mgr)',
+      [ROLES.SUPER_ADMIN]: 'Priya',
+      [ROLES.OPERATIONS_MANAGER]: 'Vikram',
+      [ROLES.FINANCE_MANAGER]: 'Rohan',
+      [ROLES.SUPPORT_MANAGER]: 'Ananya',
+    };
+
+    const roleLastNames = {
+      [ROLES.SUPER_ADMIN]: 'Sharma',
+      [ROLES.OPERATIONS_MANAGER]: 'Mehta',
+      [ROLES.FINANCE_MANAGER]: 'Singhania',
+      [ROLES.SUPPORT_MANAGER]: 'Deshmukh',
     };
 
     const updatedUser = {
       id: `usr_${role.toLowerCase()}`,
       email: `${role.toLowerCase()}@macra.in`,
       firstName: roleFirstNames[role] || 'Admin',
-      lastName: 'User',
+      lastName: roleLastNames[role] || 'User',
       role,
       cityIds,
       isActive: true,
@@ -91,6 +132,8 @@ export function AuthProvider({ children }) {
     activeCityId,
     setActiveCityId,
     login,
+    loginWithPhone,
+    sendOtp,
     logout,
     switchRole,
     isLoading,

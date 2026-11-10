@@ -60,8 +60,8 @@
 }
 
 .closeButton:hover {
-  background-color: var(--pink-50);
-  color: var(--text-strong);
+  background-color: var(--surface-alt, #F9FAFB);
+  color: var(--text-strong, #111827);
 }
 
 .body {

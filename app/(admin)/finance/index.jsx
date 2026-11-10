@@ -20,14 +20,14 @@ export default function FinanceOverviewPage() {
   const summary = data?.data;
 
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: '24px' }}>
+    <div style={{ display: 'flex', flexDirection: 'column', gap: '20px' }}>
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '16px' }}>
         <div>
-          <h1 style={{ fontSize: '24px', fontWeight: 700, color: 'var(--text-strong)' }}>
-            Financial Control & Settlements
+          <h1 style={{ fontSize: '22px', fontWeight: 600, color: 'var(--text-strong, #111827)', letterSpacing: '-0.01em' }}>
+            Financial overview
           </h1>
-          <p style={{ fontSize: '14px', color: 'var(--text-muted)' }}>
-            Reconcile payments, process supervisor refunds, and verify gateway settlement payouts.
+          <p style={{ fontSize: '13.5px', color: 'var(--text-muted, #6B7280)' }}>
+            Reconcile payments, process supervisor refunds, and verify gateway settlement payouts
           </p>
         </div>
 
@@ -36,14 +36,14 @@ export default function FinanceOverviewPage() {
             variant="outline"
             onClick={() => router.push('/finance/transactions')}
           >
-            Transactions Ledger
+            Transactions
           </Button>
           <Button
             variant="primary"
-            leftIcon={<Scale size={16} />}
+            leftIcon={<Scale size={15} />}
             onClick={() => router.push('/finance/reconciliation')}
           >
-            6-Way Reconciliation View
+            Reconciliation
           </Button>
         </div>
       </div>
@@ -54,7 +54,7 @@ export default function FinanceOverviewPage() {
           title="Gross Order Value (GOV)"
           value={formatCurrency(summary?.grossOrderValuePaise || 0)}
           delta={12.4}
-          periodLabel="NEEDS FINANCE APPROVAL"
+          periodLabel="vs last week"
         />
         <KpiCard
           title="Promotional Discounts"
@@ -75,73 +75,76 @@ export default function FinanceOverviewPage() {
       </div>
 
       {/* Navigation Quick Links to Sub-Modules */}
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: '20px' }}>
+      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: '16px' }}>
         <div
           onClick={() => router.push('/finance/reconciliation')}
           style={{
-            backgroundColor: 'var(--surface)',
-            border: '1px solid var(--border)',
-            borderRadius: 'var(--radius-lg)',
+            backgroundColor: 'var(--surface, #FFFFFF)',
+            border: '1px solid var(--border, #E5E7EB)',
+            borderRadius: 'var(--radius-md, 12px)',
             padding: '20px',
             cursor: 'pointer',
-            boxShadow: 'var(--shadow-card)',
+            boxShadow: 'var(--shadow-sm, 0 1px 2px rgba(0, 0, 0, 0.05))',
+            transition: 'border-color 0.15s ease',
           }}
         >
-          <Scale size={28} color="var(--pink-700)" style={{ marginBottom: '12px' }} />
-          <h3 style={{ fontSize: '16px', fontWeight: 600, color: 'var(--text-strong)' }}>
-            6-Way Automated Reconciliation
+          <Scale size={24} color="var(--text-strong, #111827)" style={{ marginBottom: '12px' }} />
+          <h3 style={{ fontSize: '15px', fontWeight: 600, color: 'var(--text-strong, #111827)' }}>
+            Payment reconciliation
           </h3>
-          <p style={{ fontSize: '13px', color: 'var(--text-muted)', marginTop: '4px', lineHeight: '1.4' }}>
-            Multi-tier comparison between Order Cart Total, Razorpay captures, fee deductions, and bank UTR settlements.
+          <p style={{ fontSize: '13px', color: 'var(--text-muted, #6B7280)', marginTop: '4px', lineHeight: '1.4' }}>
+            Multi-tier comparison between order cart totals, Razorpay captures, fee deductions, and bank UTR settlements.
           </p>
-          <div style={{ marginTop: '16px', color: 'var(--pink-700)', fontWeight: 600, fontSize: '13px', display: 'flex', alignItems: 'center', gap: '4px' }}>
-            Open Reconciliation <ArrowRight size={14} />
+          <div style={{ marginTop: '16px', color: 'var(--pink-700, #BA0F5E)', fontWeight: 600, fontSize: '12.5px', display: 'flex', alignItems: 'center', gap: '4px' }}>
+            Open reconciliation <ArrowRight size={14} />
           </div>
         </div>
 
         <div
           onClick={() => router.push('/finance/transactions')}
           style={{
-            backgroundColor: 'var(--surface)',
-            border: '1px solid var(--border)',
-            borderRadius: 'var(--radius-lg)',
+            backgroundColor: 'var(--surface, #FFFFFF)',
+            border: '1px solid var(--border, #E5E7EB)',
+            borderRadius: 'var(--radius-md, 12px)',
             padding: '20px',
             cursor: 'pointer',
-            boxShadow: 'var(--shadow-card)',
+            boxShadow: 'var(--shadow-sm, 0 1px 2px rgba(0, 0, 0, 0.05))',
+            transition: 'border-color 0.15s ease',
           }}
         >
-          <FileText size={28} color="var(--pink-700)" style={{ marginBottom: '12px' }} />
-          <h3 style={{ fontSize: '16px', fontWeight: 600, color: 'var(--text-strong)' }}>
-            Gateway Transactions Ledger
+          <FileText size={24} color="var(--text-strong, #111827)" style={{ marginBottom: '12px' }} />
+          <h3 style={{ fontSize: '15px', fontWeight: 600, color: 'var(--text-strong, #111827)' }}>
+            Gateway transactions
           </h3>
-          <p style={{ fontSize: '13px', color: 'var(--text-muted)', marginTop: '4px', lineHeight: '1.4' }}>
+          <p style={{ fontSize: '13px', color: 'var(--text-muted, #6B7280)', marginTop: '4px', lineHeight: '1.4' }}>
             Inspect raw Razorpay payment identifiers, method breakdowns (UPI / Cards), and merchant fee deductions.
           </p>
-          <div style={{ marginTop: '16px', color: 'var(--pink-700)', fontWeight: 600, fontSize: '13px', display: 'flex', alignItems: 'center', gap: '4px' }}>
-            View Ledger <ArrowRight size={14} />
+          <div style={{ marginTop: '16px', color: 'var(--pink-700, #BA0F5E)', fontWeight: 600, fontSize: '12.5px', display: 'flex', alignItems: 'center', gap: '4px' }}>
+            View ledger <ArrowRight size={14} />
           </div>
         </div>
 
         <div
           onClick={() => router.push('/finance/refunds')}
           style={{
-            backgroundColor: 'var(--surface)',
-            border: '1px solid var(--border)',
-            borderRadius: 'var(--radius-lg)',
+            backgroundColor: 'var(--surface, #FFFFFF)',
+            border: '1px solid var(--border, #E5E7EB)',
+            borderRadius: 'var(--radius-md, 12px)',
             padding: '20px',
             cursor: 'pointer',
-            boxShadow: 'var(--shadow-card)',
+            boxShadow: 'var(--shadow-sm, 0 1px 2px rgba(0, 0, 0, 0.05))',
+            transition: 'border-color 0.15s ease',
           }}
         >
-          <RefreshCcw size={28} color="var(--pink-700)" style={{ marginBottom: '12px' }} />
-          <h3 style={{ fontSize: '16px', fontWeight: 600, color: 'var(--text-strong)' }}>
-            Refunds & Dispute Queue
+          <RefreshCcw size={24} color="var(--text-strong, #111827)" style={{ marginBottom: '12px' }} />
+          <h3 style={{ fontSize: '15px', fontWeight: 600, color: 'var(--text-strong, #111827)' }}>
+            Refunds & disputes
           </h3>
-          <p style={{ fontSize: '13px', color: 'var(--text-muted)', marginTop: '4px', lineHeight: '1.4' }}>
+          <p style={{ fontSize: '13px', color: 'var(--text-muted, #6B7280)', marginTop: '4px', lineHeight: '1.4' }}>
             Process customer refunds subject to role approval limits (Support: ₹500, Ops: ₹2,000, Finance: Unlimited).
           </p>
-          <div style={{ marginTop: '16px', color: 'var(--pink-700)', fontWeight: 600, fontSize: '13px', display: 'flex', alignItems: 'center', gap: '4px' }}>
-            Open Queue <ArrowRight size={14} />
+          <div style={{ marginTop: '16px', color: 'var(--pink-700, #BA0F5E)', fontWeight: 600, fontSize: '12.5px', display: 'flex', alignItems: 'center', gap: '4px' }}>
+            Open queue <ArrowRight size={14} />
           </div>
         </div>
       </div>

@@ -1,6 +1,6 @@
 import React from 'react';
 import styles from './Sidebar.module.css';
-import { Link, usePathname, useRouter } from 'expo-router';
+import { Link, usePathname } from 'expo-router';
 import { useAuth } from '../../auth/AuthContext';
 import { NAVIGATION_GROUPS } from '../../config/navigation';
 import {
@@ -18,6 +18,7 @@ import {
   ShieldCheck,
   FileText,
   Settings,
+  CreditCard,
   ChevronLeft,
   ChevronRight,
 } from 'lucide-react';
@@ -32,6 +33,7 @@ const ICON_MAP = {
   Bike: <Bike size={20} />,
   Users: <Users size={20} />,
   MapPin: <MapPin size={20} />,
+  CreditCard: <CreditCard size={20} />,
   Headphones: <Headphones size={20} />,
   Bell: <Bell size={20} />,
   ShieldCheck: <ShieldCheck size={20} />,
@@ -41,7 +43,6 @@ const ICON_MAP = {
 
 export function Sidebar({ isCollapsed, onToggleCollapse, isMobileOpen, onCloseMobile }) {
   const pathname = usePathname();
-  const router = useRouter();
   const { can } = useAuth();
 
   return (
@@ -133,24 +134,6 @@ export function Sidebar({ isCollapsed, onToggleCollapse, isMobileOpen, onCloseMo
             })}
           </nav>
         </div>
-
-        {/* Bottom CTA Card */}
-        {!isCollapsed && (
-          <div className={styles.promoCard}>
-            <span className={styles.promoTitle}>Catalog Shortcuts</span>
-            <span className={styles.promoText}>Launch a new macro bowl or salad.</span>
-            <button
-              type="button"
-              className={styles.promoButton}
-              onClick={() => {
-                router.push('/catalog/new');
-                if (onCloseMobile) onCloseMobile();
-              }}
-            >
-              + Add Dish
-            </button>
-          </div>
-        )}
       </aside>
     </>
   );

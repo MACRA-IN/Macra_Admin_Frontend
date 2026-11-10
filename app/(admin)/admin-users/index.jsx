@@ -1,55 +1,78 @@
 import React, { useState } from 'react';
 import { useRouter } from 'expo-router';
+import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
+import { adminUsersService } from '../../../src/services';
 import { ROLES, ROLE_LABELS } from '../../../src/config/roles';
-import { formatDate } from '../../../src/utils/dates';
 import { Button } from '../../../src/components/common/Button';
 import { StatusBadge } from '../../../src/components/common/StatusBadge';
-import { ShieldCheck, Plus, UserX, UserCheck, KeyRound } from 'lucide-react';
+import { Input } from '../../../src/components/forms/Input';
+import { Select } from '../../../src/components/forms/Select';
+import { Modal } from '../../../src/components/common/Modal';
+import { PageHeader } from '../../../src/components/common/PageHeader';
+import { FilterBar } from '../../../src/components/common/FilterBar';
+import { ShieldCheck, Plus, UserX, UserCheck, KeyRound, Lock } from 'lucide-react';
 import { useToast } from '../../../src/components/common/Toast';
-
-const MOCK_ADMINS = [
-  {
-    id: 'usr-1',
-    name: 'Priya Sharma',
-    email: 'priya.sharma@macra.in',
-    role: ROLES.SUPER_ADMIN,
-    cityScope: 'All Cities',
-    isActive: true,
-    lastLoginAt: '2026-11-09T14:40:00Z',
-  },
-  {
-    id: 'usr-2',
-    name: 'Vikram Seth',
-    email: 'vikram.seth@macra.in',
-    role: ROLES.OPERATIONS_MANAGER,
-    cityScope: 'Hyderabad',
-    isActive: true,
-    lastLoginAt: '2026-11-09T13:20:00Z',
-  },
-  {
-    id: 'usr-3',
-    name: 'Rohan Joshi',
-    email: 'rohan.joshi@macra.in',
-    role: ROLES.FINANCE_MANAGER,
-    cityScope: 'All Cities',
-    isActive: true,
-    lastLoginAt: '2026-11-08T18:00:00Z',
-  },
-  {
-    id: 'usr-4',
-    name: 'Ananya Roy',
-    email: 'ananya.roy@macra.in',
-    role: ROLES.SUPPORT_MANAGER,
-    cityScope: 'Hyderabad & Bengaluru',
-    isActive: true,
-    lastLoginAt: '2026-11-09T10:15:00Z',
-  },
-];
 
 export default function AdminUsersPage() {
   const router = useRouter();
+  const queryClient = useQueryClient();
   const { addToast } = useToast();
-  const [admins, setAdmins] = useState(MOCK_ADMINS);
+
+  const [roleFilter, setRoleFilter] = useState('ALL');
+  const [search, setSearch] = useState('');
+  const [isAddModalOpen, setIsAddModalOpen] = useState(false);
+
+  // New Admin Form State
+  const [newName, setNewName] = useState('');
+  const [newEmail, setNewEmail] = useState('');
+  const [newRole, setNewRole] = useState('OPERATIONS_MANAGER');
+  const [newCity, setNewCity] = useState('hyd-01');
+
+  const { data, isLoading } = useQuery({
+    queryKey: ['adminUsersList', roleFilter, search],
+    queryFn: () => adminUsersService.getAdminUsers({ role: roleFilter, search }),
+  });
+
+  const admins = data?.data || [];
+
+  const addAdminMutation = useMutation({
+    mutationFn: (data) => adminUsersService.createAdminUser(data),
+    onSuccess: (res) => {
+      queryClient.invalidateQueries(['adminUsersList']);
+      addToast({
+        type: 'success',
+        title: 'Admin Created',
+        message: `Account created for ${res.data.name} with ${ROLE_LABELS[res.data.role]}.`,
+      });
+      setIsAddModalOpen(false);
+      setNewName('');
+      setNewEmail('');
+    },
+  });
+
+  const toggleStatusMutation = useMutation({
+    mutationFn: ({ id, status }) => adminUsersService.updateUserStatus(id, status),
+    onSuccess: (res) => {
+      queryClient.invalidateQueries(['adminUsersList']);
+      addToast({
+        type: 'info',
+        title: 'Status Updated',
+        message: `Account status updated to ${res.data.status}.`,
+      });
+    },
+  });
+
+  const handleCreateAdmin = (e) => {
+    e.preventDefault();
+    if (!newName.trim() || !newEmail.trim()) return;
+
+    addAdminMutation.mutate({
+      name: newName,
+      email: newEmail,
+      role: newRole,
+      assignedCities: [newCity],
+    });
+  };
 
   const handleRevokeSession = (admin) => {
     addToast({
@@ -60,83 +83,181 @@ export default function AdminUsersPage() {
   };
 
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: '24px' }}>
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '16px' }}>
-        <div>
-          <h1 style={{ fontSize: '24px', fontWeight: 700, color: 'var(--text-strong)' }}>
-            Admin Users & Role Permissions
-          </h1>
-          <p style={{ fontSize: '14px', color: 'var(--text-muted)' }}>
-            Provision team accounts, configure city scoping, and edit granular module permissions.
-          </p>
-        </div>
+    <div style={{ display: 'flex', flexDirection: 'column', gap: '20px' }}>
+      <PageHeader
+        title="Admin users & roles"
+        subtitle="Manage administrator accounts, assign city-scoped operational roles, and enforce RBAC rules"
+        actions={
+          <Button
+            variant="primary"
+            leftIcon={<Plus size={15} />}
+            onClick={() => setIsAddModalOpen(true)}
+          >
+            Add admin
+          </Button>
+        }
+      />
 
-        <Button
-          variant="primary"
-          leftIcon={<Plus size={16} />}
-          onClick={() => router.push('/admin-users/new')}
-        >
-          Add Admin User
-        </Button>
-      </div>
-
-      <div style={{ backgroundColor: 'var(--surface)', border: '1px solid var(--border)', borderRadius: 'var(--radius-lg)', overflowX: 'auto' }}>
-        <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '14px' }}>
-          <thead>
-            <tr style={{ borderBottom: '1px solid var(--border)', textAlign: 'left', color: 'var(--text-muted)', fontSize: '12px' }}>
-              <th style={{ padding: '12px 16px' }}>USER NAME</th>
-              <th style={{ padding: '12px 16px' }}>EMAIL</th>
-              <th style={{ padding: '12px 16px' }}>ROLE</th>
-              <th style={{ padding: '12px 16px' }}>AUTHORIZED CITY SCOPE</th>
-              <th style={{ padding: '12px 16px' }}>LAST LOGIN</th>
-              <th style={{ padding: '12px 16px' }}>STATUS</th>
-              <th style={{ padding: '12px 16px', textAlign: 'right' }}>ACTIONS</th>
-            </tr>
-          </thead>
-          <tbody>
-            {admins.map((adm) => (
-              <tr key={adm.id} style={{ borderBottom: '1px solid var(--border)' }}>
-                <td style={{ padding: '12px 16px', fontWeight: 600 }}>{adm.name}</td>
-                <td style={{ padding: '12px 16px', color: 'var(--text-muted)' }}>{adm.email}</td>
-                <td style={{ padding: '12px 16px' }}>
-                  <span style={{ fontWeight: 600, color: 'var(--pink-700)' }}>
-                    {ROLE_LABELS[adm.role]}
-                  </span>
-                </td>
-                <td style={{ padding: '12px 16px' }}>{adm.cityScope}</td>
-                <td style={{ padding: '12px 16px', color: 'var(--text-muted)' }}>
-                  {formatDate(adm.lastLoginAt, 'short')}
-                </td>
-                <td style={{ padding: '12px 16px' }}>
-                  <StatusBadge variant={adm.isActive ? 'success' : 'danger'}>
-                    {adm.isActive ? 'Active' : 'Suspended'}
-                  </StatusBadge>
-                </td>
-                <td style={{ padding: '12px 16px', textAlign: 'right' }}>
-                  <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '8px' }}>
-                    <Button
-                      size="sm"
-                      variant="outline"
-                      onClick={() => router.push(`/admin-users/${adm.id}`)}
-                    >
-                      Permissions
-                    </Button>
-                    <Button
-                      size="sm"
-                      variant="ghost"
-                      title="Revoke active sessions"
-                      onClick={() => handleRevokeSession(adm)}
-                    >
-                      <KeyRound size={15} />
-                    </Button>
-                  </div>
-                </td>
-              </tr>
+      <FilterBar
+        searchValue={search}
+        onSearchChange={setSearch}
+        searchPlaceholder="Search admin by name or email..."
+        totalCount={admins.length}
+        filters={
+          <div style={{ display: 'flex', gap: '6px' }}>
+            {['ALL', ROLES.SUPER_ADMIN, ROLES.OPERATIONS_MANAGER, ROLES.FINANCE_MANAGER, ROLES.SUPPORT_MANAGER].map((r) => (
+              <button
+                key={r}
+                type="button"
+                onClick={() => setRoleFilter(r)}
+                style={{
+                  padding: '6px 12px',
+                  borderRadius: 'var(--radius-sm, 6px)',
+                  border: '1px solid',
+                  borderColor: roleFilter === r ? 'var(--pink-500, #FF2B85)' : 'var(--border, #E5E7EB)',
+                  backgroundColor: roleFilter === r ? 'var(--pink-50, #FFF1F7)' : 'transparent',
+                  color: roleFilter === r ? 'var(--pink-700, #BA0F5E)' : 'var(--text-body, #374151)',
+                  fontWeight: roleFilter === r ? 600 : 500,
+                  fontSize: '12.5px',
+                  cursor: 'pointer',
+                  transition: 'all 0.12s ease',
+                }}
+              >
+                {r === 'ALL' ? 'All roles' : ROLE_LABELS[r]}
+              </button>
             ))}
-          </tbody>
-        </table>
+          </div>
+        }
+      />
+
+      <div style={{ backgroundColor: 'var(--surface, #FFFFFF)', border: '1px solid var(--border, #E5E7EB)', borderRadius: 'var(--radius-md, 12px)', padding: '16px', boxShadow: 'var(--shadow-sm, 0 1px 2px rgba(0, 0, 0, 0.05))' }}>
+        <div style={{ overflowX: 'auto' }}>
+          <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '13.5px' }}>
+            <thead>
+              <tr style={{ borderBottom: '1px solid var(--border, #E5E7EB)', textAlign: 'left', color: 'var(--text-muted, #6B7280)', fontSize: '12px', backgroundColor: 'var(--surface-alt, #F9FAFB)' }}>
+                <th style={{ padding: '12px 16px', fontWeight: 500 }}>Name</th>
+                <th style={{ padding: '12px 16px', fontWeight: 500 }}>Email</th>
+                <th style={{ padding: '12px 16px', fontWeight: 500 }}>Assigned role</th>
+                <th style={{ padding: '12px 16px', fontWeight: 500 }}>City scope</th>
+                <th style={{ padding: '12px 16px', fontWeight: 500 }}>Status</th>
+                <th style={{ padding: '12px 16px', fontWeight: 500 }}>Last active</th>
+                <th style={{ padding: '12px 16px', textAlign: 'right', fontWeight: 500 }}>Actions</th>
+              </tr>
+            </thead>
+            <tbody>
+              {admins.map((admin) => (
+                <tr key={admin.id} style={{ borderBottom: '1px solid var(--border, #E5E7EB)' }}>
+                  <td style={{ padding: '12px 16px', fontWeight: 600, color: 'var(--text-strong, #111827)' }}>{admin.name}</td>
+                  <td style={{ padding: '12px 16px', color: 'var(--text-muted, #6B7280)' }}>{admin.email}</td>
+                  <td style={{ padding: '12px 16px' }}>
+                    <span
+                      style={{
+                        backgroundColor: 'var(--surface-alt, #F3F4F6)',
+                        color: 'var(--text-body, #374151)',
+                        border: '1px solid var(--border, #E5E7EB)',
+                        padding: '3px 8px',
+                        borderRadius: '4px',
+                        fontSize: '11.5px',
+                        fontWeight: 500,
+                      }}
+                    >
+                      {ROLE_LABELS[admin.role]}
+                    </span>
+                  </td>
+                  <td style={{ padding: '12px 16px', color: 'var(--text-body, #374151)' }}>{admin.assignedCities?.join(', ') || 'All Cities'}</td>
+                  <td style={{ padding: '12px 16px' }}>
+                    <StatusBadge variant={admin.status === 'ACTIVE' ? 'success' : 'danger'}>
+                      {admin.status}
+                    </StatusBadge>
+                  </td>
+                  <td style={{ padding: '12px 16px', color: 'var(--text-muted, #6B7280)', fontSize: '12.5px' }}>
+                    {admin.lastActiveAt}
+                  </td>
+                  <td style={{ padding: '12px 16px', textAlign: 'right' }}>
+                    <div style={{ display: 'inline-flex', gap: '8px' }}>
+                      <Button
+                        size="sm"
+                        variant="outline"
+                        leftIcon={<KeyRound size={13} />}
+                        onClick={() => router.push(`/admin-users/${admin.id}`)}
+                      >
+                        Permissions
+                      </Button>
+                      <Button
+                        size="sm"
+                        variant="ghost"
+                        style={{ color: 'var(--danger, #DC2626)' }}
+                        onClick={() => handleRevokeSession(admin)}
+                        title="Revoke active sessions"
+                      >
+                        <UserX size={14} />
+                      </Button>
+                    </div>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
       </div>
+
+      {/* Add Admin User Modal */}
+      <Modal
+        isOpen={isAddModalOpen}
+        onClose={() => setIsAddModalOpen(false)}
+        title="Create Administrator Account"
+      >
+        <form onSubmit={handleCreateAdmin} style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
+          <Input
+            label="Full Name"
+            placeholder="e.g. Ananya Roy"
+            value={newName}
+            onChange={(e) => setNewName(e.target.value)}
+            required
+          />
+
+          <Input
+            label="Corporate Email"
+            type="email"
+            placeholder="ananya.roy@macra.internal"
+            value={newEmail}
+            onChange={(e) => setNewEmail(e.target.value)}
+            required
+          />
+
+          <Select
+            label="Admin Role"
+            value={newRole}
+            onChange={(e) => setNewRole(e.target.value)}
+            required
+          >
+            <option value={ROLES.OPERATIONS_MANAGER}>Operations Manager (Kitchens & Raiders)</option>
+            <option value={ROLES.FINANCE_MANAGER}>Finance Manager (Ledgers, Refunds, Recon)</option>
+            <option value={ROLES.SUPPORT_MANAGER}>Support Manager (Tickets & Complaints)</option>
+            <option value={ROLES.SUPER_ADMIN}>Super Admin (Full Platform Control)</option>
+          </Select>
+
+          <Select
+            label="Assigned City Scope"
+            value={newCity}
+            onChange={(e) => setNewCity(e.target.value)}
+            required
+          >
+            <option value="ALL">All Operating Cities</option>
+            <option value="hyd-01">Hyderabad (HYD)</option>
+            <option value="blr-01">Bengaluru (BLR)</option>
+          </Select>
+
+          <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '12px', marginTop: '12px' }}>
+            <Button variant="ghost" onClick={() => setIsAddModalOpen(false)}>
+              Cancel
+            </Button>
+            <Button variant="primary" type="submit" isLoading={addAdminMutation.isPending}>
+              Create Account
+            </Button>
+          </div>
+        </form>
+      </Modal>
     </div>
   );
 }
-

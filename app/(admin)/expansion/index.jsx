@@ -79,21 +79,21 @@ export default function ExpansionIndexPage() {
       {/* Top Header */}
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '16px' }}>
         <div>
-          <h1 style={{ fontSize: '24px', fontWeight: 700, color: 'var(--text-strong)' }}>
-            Expansion Demand & Pipeline Board
+          <h1 style={{ fontSize: '22px', fontWeight: 600, color: 'var(--text-strong, #111827)', letterSpacing: '-0.01em' }}>
+            Expansion & pipeline
           </h1>
-          <p style={{ fontSize: '14px', color: 'var(--text-muted)' }}>
-            Cluster customer unserviceable requests by pincode and plan new cloud kitchen launches.
+          <p style={{ fontSize: '13.5px', color: 'var(--text-muted, #6B7280)' }}>
+            Cluster customer unserviceable requests by pincode and plan new cloud kitchen launches
           </p>
         </div>
 
         <div style={{ display: 'flex', gap: '12px' }}>
           <Button
             variant="outline"
-            leftIcon={<Settings2 size={16} />}
+            leftIcon={<Settings2 size={15} />}
             onClick={() => router.push('/expansion/serviceability')}
           >
-            Serviceability Configuration
+            Serviceability config
           </Button>
         </div>
       </div>
@@ -104,31 +104,32 @@ export default function ExpansionIndexPage() {
           display: 'grid',
           gridTemplateColumns: 'repeat(4, 1fr)',
           gap: '16px',
-          backgroundColor: 'var(--surface)',
+          backgroundColor: 'var(--surface, #FFFFFF)',
           padding: '16px',
-          borderRadius: 'var(--radius-lg)',
-          border: '1px solid var(--border)',
+          borderRadius: 'var(--radius-md, 12px)',
+          border: '1px solid var(--border, #E5E7EB)',
+          boxShadow: 'var(--shadow-sm, 0 1px 2px rgba(0, 0, 0, 0.05))',
         }}
       >
         <div>
-          <div style={{ fontSize: '12px', color: 'var(--text-muted)' }}>TOTAL REQUESTS</div>
-          <div style={{ fontSize: '20px', fontWeight: 700, color: 'var(--pink-700)' }}>
+          <div style={{ fontSize: '12px', color: 'var(--text-muted, #6B7280)', fontWeight: 500 }}>Total requests</div>
+          <div style={{ fontSize: '18px', fontWeight: 600, color: 'var(--text-strong, #111827)', fontVariantNumeric: 'tabular-nums' }}>
             {clusters.reduce((sum, c) => sum + c.requestCount, 0)}
           </div>
         </div>
         <div>
-          <div style={{ fontSize: '12px', color: 'var(--text-muted)' }}>ACTIVE CLUSTERS</div>
-          <div style={{ fontSize: '20px', fontWeight: 700 }}>{clusters.length} Pincodes</div>
+          <div style={{ fontSize: '12px', color: 'var(--text-muted, #6B7280)', fontWeight: 500 }}>Active clusters</div>
+          <div style={{ fontSize: '18px', fontWeight: 600, color: 'var(--text-strong, #111827)', fontVariantNumeric: 'tabular-nums' }}>{clusters.length} pincodes</div>
         </div>
         <div>
-          <div style={{ fontSize: '12px', color: 'var(--text-muted)' }}>UNDER REVIEW</div>
-          <div style={{ fontSize: '20px', fontWeight: 700, color: 'var(--warning)' }}>
+          <div style={{ fontSize: '12px', color: 'var(--text-muted, #6B7280)', fontWeight: 500 }}>Under review</div>
+          <div style={{ fontSize: '18px', fontWeight: 600, color: 'var(--warning, #D97706)', fontVariantNumeric: 'tabular-nums' }}>
             {clusters.filter((c) => c.status === 'UNDER_REVIEW').length}
           </div>
         </div>
         <div>
-          <div style={{ fontSize: '12px', color: 'var(--text-muted)' }}>SUCCESSFULLY LAUNCHED</div>
-          <div style={{ fontSize: '20px', fontWeight: 700, color: 'var(--success)' }}>
+          <div style={{ fontSize: '12px', color: 'var(--text-muted, #6B7280)', fontWeight: 500 }}>Launched</div>
+          <div style={{ fontSize: '18px', fontWeight: 600, color: 'var(--success, #059669)', fontVariantNumeric: 'tabular-nums' }}>
             {clusters.filter((c) => c.status === 'LAUNCHED').length}
           </div>
         </div>
@@ -150,21 +151,22 @@ export default function ExpansionIndexPage() {
             <div
               key={colStatus}
               style={{
-                backgroundColor: 'var(--surface)',
-                border: '1px solid var(--border)',
-                borderRadius: 'var(--radius-lg)',
+                backgroundColor: 'var(--surface, #FFFFFF)',
+                border: '1px solid var(--border, #E5E7EB)',
+                borderRadius: 'var(--radius-md, 12px)',
                 padding: '16px',
                 display: 'flex',
                 flexDirection: 'column',
                 gap: '12px',
                 minHeight: '400px',
+                boxShadow: 'var(--shadow-sm, 0 1px 2px rgba(0, 0, 0, 0.05))',
               }}
             >
-              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', borderBottom: '1px solid var(--border)', paddingBottom: '8px' }}>
-                <span style={{ fontSize: '13px', fontWeight: 700, color: 'var(--text-strong)' }}>
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', borderBottom: '1px solid var(--border, #E5E7EB)', paddingBottom: '8px' }}>
+                <span style={{ fontSize: '13px', fontWeight: 600, color: 'var(--text-strong, #111827)' }}>
                   {EXPANSION_STATUS_LABELS[colStatus]}
                 </span>
-                <span style={{ backgroundColor: 'var(--pink-50)', color: 'var(--pink-700)', padding: '2px 8px', borderRadius: '999px', fontSize: '11px', fontWeight: 700 }}>
+                <span style={{ backgroundColor: 'var(--surface-alt, #F3F4F6)', color: 'var(--text-body, #374151)', padding: '2px 6px', borderRadius: '4px', fontSize: '11px', fontWeight: 600, fontVariantNumeric: 'tabular-nums' }}>
                   {colItems.length}
                 </span>
               </div>
@@ -175,29 +177,29 @@ export default function ExpansionIndexPage() {
                     key={cluster.id}
                     style={{
                       padding: '12px',
-                      backgroundColor: 'var(--surface-alt)',
-                      border: '1px solid var(--border)',
-                      borderRadius: '8px',
+                      backgroundColor: 'var(--surface-alt, #F9FAFB)',
+                      border: '1px solid var(--border, #E5E7EB)',
+                      borderRadius: '6px',
                       display: 'flex',
                       flexDirection: 'column',
                       gap: '8px',
                     }}
                   >
                     <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start' }}>
-                      <span style={{ fontWeight: 700, fontSize: '14px', color: 'var(--text-strong)' }}>
+                      <span style={{ fontWeight: 600, fontSize: '13.5px', color: 'var(--text-strong, #111827)' }}>
                         {cluster.locality}
                       </span>
-                      <span style={{ fontSize: '11px', backgroundColor: '#FFFFFF', padding: '2px 6px', borderRadius: '4px', border: '1px solid var(--border)', fontWeight: 600 }}>
+                      <span style={{ fontSize: '11px', backgroundColor: '#FFFFFF', padding: '2px 6px', borderRadius: '4px', border: '1px solid var(--border, #E5E7EB)', fontWeight: 500, fontVariantNumeric: 'tabular-nums' }}>
                         {cluster.pincode}
                       </span>
                     </div>
 
-                    <div style={{ fontSize: '12px', color: 'var(--pink-700)', fontWeight: 600 }}>
-                      🔥 {cluster.requestCount} Customer Requests
+                    <div style={{ fontSize: '12px', color: 'var(--text-muted, #6B7280)', fontWeight: 500, fontVariantNumeric: 'tabular-nums' }}>
+                      <strong style={{ color: 'var(--text-strong, #111827)' }}>{cluster.requestCount}</strong> customer requests
                     </div>
 
                     {cluster.notes && (
-                      <p style={{ fontSize: '12px', color: 'var(--text-body)', lineHeight: '1.4' }}>
+                      <p style={{ fontSize: '12px', color: 'var(--text-body, #374151)', lineHeight: '1.4' }}>
                         {cluster.notes}
                       </p>
                     )}
@@ -219,7 +221,7 @@ export default function ExpansionIndexPage() {
                           variant="outline"
                           onClick={() => handleAdvance(cluster, 'PLANNED')}
                         >
-                          Plan Launch →
+                          Plan launch →
                         </Button>
                       )}
                       {colStatus === 'PLANNED' && (
@@ -228,12 +230,12 @@ export default function ExpansionIndexPage() {
                           variant="primary"
                           onClick={() => handleAdvance(cluster, 'LAUNCHED')}
                         >
-                          🚀 Launch
+                          Launch
                         </Button>
                       )}
                       {colStatus === 'LAUNCHED' && (
-                        <span style={{ fontSize: '11px', color: 'var(--success)', fontWeight: 600, display: 'flex', alignItems: 'center', gap: '4px' }}>
-                          <CheckCircle2 size={12} /> Service Active
+                        <span style={{ fontSize: '11px', color: 'var(--success, #059669)', fontWeight: 600, display: 'flex', alignItems: 'center', gap: '4px' }}>
+                          <CheckCircle2 size={12} /> Service active
                         </span>
                       )}
                     </div>

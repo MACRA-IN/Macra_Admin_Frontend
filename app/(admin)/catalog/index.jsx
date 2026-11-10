@@ -73,11 +73,11 @@ export default function CatalogIndexPage() {
       {/* Header Row */}
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '16px' }}>
         <div>
-          <h1 style={{ fontSize: '24px', fontWeight: 700, color: 'var(--text-strong)' }}>
-            Menu & Catalog Management
+          <h1 style={{ fontSize: '22px', fontWeight: 600, color: 'var(--text-strong, #111827)', letterSpacing: '-0.01em' }}>
+            Menu & catalog
           </h1>
-          <p style={{ fontSize: '14px', color: 'var(--text-muted)' }}>
-            Curate macro recipes, set nutritional specifications, and manage kitchen-level price overrides.
+          <p style={{ fontSize: '13.5px', color: 'var(--text-muted, #6B7280)' }}>
+            Curate macro recipes, set nutritional specifications, and manage kitchen-level price overrides
           </p>
         </div>
 
@@ -86,14 +86,14 @@ export default function CatalogIndexPage() {
             variant="outline"
             onClick={() => router.push('/catalog/categories')}
           >
-            Manage Categories
+            Manage categories
           </Button>
           <Button
             variant="primary"
             leftIcon={<Plus size={16} />}
             onClick={() => router.push('/catalog/new')}
           >
-            Add New Dish
+            Add dish
           </Button>
         </div>
       </div>
@@ -106,10 +106,11 @@ export default function CatalogIndexPage() {
           justifyContent: 'space-between',
           flexWrap: 'wrap',
           gap: '16px',
-          backgroundColor: 'var(--surface)',
-          padding: '16px',
-          borderRadius: 'var(--radius-lg)',
-          border: '1px solid var(--border)',
+          backgroundColor: 'var(--surface, #FFFFFF)',
+          padding: '14px 16px',
+          borderRadius: 'var(--radius-md, 12px)',
+          border: '1px solid var(--border, #E5E7EB)',
+          boxShadow: 'var(--shadow-sm, 0 1px 2px rgba(0, 0, 0, 0.05))',
         }}
       >
         <div style={{ display: 'flex', gap: '12px', flex: 1, flexWrap: 'wrap' }}>
@@ -149,34 +150,42 @@ export default function CatalogIndexPage() {
         </div>
 
         {/* View Toggle */}
-        <div style={{ display: 'flex', border: '1px solid var(--border)', borderRadius: '8px', overflow: 'hidden' }}>
+        <div style={{ display: 'flex', backgroundColor: 'var(--surface-alt, #F3F4F6)', padding: '2px', borderRadius: '6px', border: '1px solid var(--border, #E5E7EB)' }}>
           <button
             type="button"
             onClick={() => setViewMode('grid')}
             style={{
-              padding: '6px 12px',
+              padding: '6px 10px',
               border: 'none',
-              background: viewMode === 'grid' ? 'var(--pink-50)' : 'transparent',
-              color: viewMode === 'grid' ? 'var(--pink-700)' : 'var(--text-muted)',
+              borderRadius: '4px',
+              background: viewMode === 'grid' ? '#FFFFFF' : 'transparent',
+              color: viewMode === 'grid' ? 'var(--text-strong, #111827)' : 'var(--text-muted, #6B7280)',
+              boxShadow: viewMode === 'grid' ? '0 1px 2px rgba(0,0,0,0.06)' : 'none',
               cursor: 'pointer',
+              display: 'flex',
+              alignItems: 'center',
             }}
             aria-label="Grid view"
           >
-            <LayoutGrid size={18} />
+            <LayoutGrid size={16} />
           </button>
           <button
             type="button"
             onClick={() => setViewMode('list')}
             style={{
-              padding: '6px 12px',
+              padding: '6px 10px',
               border: 'none',
-              background: viewMode === 'list' ? 'var(--pink-50)' : 'transparent',
-              color: viewMode === 'list' ? 'var(--pink-700)' : 'var(--text-muted)',
+              borderRadius: '4px',
+              background: viewMode === 'list' ? '#FFFFFF' : 'transparent',
+              color: viewMode === 'list' ? 'var(--text-strong, #111827)' : 'var(--text-muted, #6B7280)',
+              boxShadow: viewMode === 'list' ? '0 1px 2px rgba(0,0,0,0.06)' : 'none',
               cursor: 'pointer',
+              display: 'flex',
+              alignItems: 'center',
             }}
             aria-label="List view"
           >
-            <List size={18} />
+            <List size={16} />
           </button>
         </div>
       </div>
@@ -187,23 +196,23 @@ export default function CatalogIndexPage() {
           style={{
             display: 'grid',
             gridTemplateColumns: 'repeat(auto-fill, minmax(300px, 1fr))',
-            gap: '20px',
+            gap: '16px',
           }}
         >
           {dishes.map((dish) => (
             <div
               key={dish.id}
               style={{
-                backgroundColor: 'var(--surface)',
-                border: '1px solid var(--border)',
-                borderRadius: 'var(--radius-lg)',
+                backgroundColor: 'var(--surface, #FFFFFF)',
+                border: '1px solid var(--border, #E5E7EB)',
+                borderRadius: 'var(--radius-md, 12px)',
                 overflow: 'hidden',
-                boxShadow: 'var(--shadow-card)',
+                boxShadow: 'var(--shadow-sm, 0 1px 2px rgba(0, 0, 0, 0.05))',
                 display: 'flex',
                 flexDirection: 'column',
               }}
             >
-              <div style={{ height: '180px', position: 'relative', backgroundColor: 'var(--surface-alt)' }}>
+              <div style={{ height: '180px', position: 'relative', backgroundColor: 'var(--surface-alt, #F9FAFB)' }}>
                 <img
                   src={dish.images[0]}
                   alt={dish.name}
@@ -218,25 +227,25 @@ export default function CatalogIndexPage() {
               </div>
 
               <div style={{ padding: '16px', display: 'flex', flexDirection: 'column', flex: 1 }}>
-                <span style={{ fontSize: '12px', color: 'var(--text-muted)', fontWeight: 600, textTransform: 'uppercase' }}>
+                <span style={{ fontSize: '12px', color: 'var(--text-muted, #6B7280)', fontWeight: 500 }}>
                   {dish.categoryName}
                 </span>
-                <h3 style={{ fontSize: '16px', fontWeight: 600, color: 'var(--text-strong)', marginTop: '4px', marginBottom: '8px' }}>
+                <h3 style={{ fontSize: '15px', fontWeight: 600, color: 'var(--text-strong, #111827)', marginTop: '4px', marginBottom: '6px' }}>
                   {dish.name}
                 </h3>
-                <p style={{ fontSize: '13px', color: 'var(--text-body)', lineHeight: '1.4', flex: 1 }}>
+                <p style={{ fontSize: '13px', color: 'var(--text-body, #374151)', lineHeight: '1.4', flex: 1 }}>
                   {dish.description}
                 </p>
 
-                {/* Macro summary */}
-                <div style={{ display: 'flex', gap: '12px', margin: '14px 0', fontSize: '12px', color: 'var(--text-muted)', borderTop: '1px solid var(--border)', paddingTop: '10px' }}>
-                  <span>🔥 {dish.nutrition?.calories || 0} kcal</span>
-                  <span>💪 {dish.nutrition?.protein || 0}g protein</span>
-                  <span>🥑 {dish.nutrition?.fats || 0}g fats</span>
+                {/* Macro summary - Clean metrics without emoji decoration */}
+                <div style={{ display: 'flex', gap: '16px', margin: '14px 0', fontSize: '12px', color: 'var(--text-muted, #6B7280)', borderTop: '1px solid var(--border, #E5E7EB)', paddingTop: '10px', fontVariantNumeric: 'tabular-nums' }}>
+                  <span><strong style={{ color: 'var(--text-strong, #111827)' }}>{dish.nutrition?.calories || 0}</strong> kcal</span>
+                  <span><strong style={{ color: 'var(--text-strong, #111827)' }}>{dish.nutrition?.protein || 0}g</strong> protein</span>
+                  <span><strong style={{ color: 'var(--text-strong, #111827)' }}>{dish.nutrition?.fats || 0}g</strong> fats</span>
                 </div>
 
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginTop: 'auto' }}>
-                  <span style={{ fontSize: '18px', fontWeight: 700, color: 'var(--pink-700)' }}>
+                  <span style={{ fontSize: '16px', fontWeight: 600, color: 'var(--text-strong, #111827)', fontVariantNumeric: 'tabular-nums' }}>
                     {formatCurrency(dish.basePrice)}
                   </span>
 
@@ -255,7 +264,7 @@ export default function CatalogIndexPage() {
                       variant="outline"
                       onClick={() => router.push(`/catalog/${dish.id}`)}
                     >
-                      <Edit size={14} /> Edit
+                      Edit
                     </Button>
                   </div>
                 </div>
@@ -267,25 +276,25 @@ export default function CatalogIndexPage() {
 
       {/* List View */}
       {viewMode === 'list' && (
-        <div style={{ backgroundColor: 'var(--surface)', border: '1px solid var(--border)', borderRadius: 'var(--radius-lg)', overflowX: 'auto' }}>
-          <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '14px' }}>
+        <div style={{ backgroundColor: 'var(--surface, #FFFFFF)', border: '1px solid var(--border, #E5E7EB)', borderRadius: 'var(--radius-md, 12px)', overflowX: 'auto', boxShadow: 'var(--shadow-sm, 0 1px 2px rgba(0, 0, 0, 0.05))' }}>
+          <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '13.5px' }}>
             <thead>
-              <tr style={{ borderBottom: '1px solid var(--border)', textAlign: 'left', color: 'var(--text-muted)', fontSize: '12px' }}>
-                <th style={{ padding: '12px 16px' }}>DISH</th>
-                <th style={{ padding: '12px 16px' }}>CATEGORY</th>
-                <th style={{ padding: '12px 16px' }}>CALORIES</th>
-                <th style={{ padding: '12px 16px' }}>BASE PRICE</th>
-                <th style={{ padding: '12px 16px' }}>STATUS</th>
-                <th style={{ padding: '12px 16px', textAlign: 'right' }}>ACTIONS</th>
+              <tr style={{ borderBottom: '1px solid var(--border, #E5E7EB)', textAlign: 'left', color: 'var(--text-muted, #6B7280)', fontSize: '12px', backgroundColor: 'var(--surface-alt, #F9FAFB)' }}>
+                <th style={{ padding: '12px 16px', fontWeight: 500 }}>Dish</th>
+                <th style={{ padding: '12px 16px', fontWeight: 500 }}>Category</th>
+                <th style={{ padding: '12px 16px', fontWeight: 500 }}>Calories</th>
+                <th style={{ padding: '12px 16px', fontWeight: 500 }}>Base price</th>
+                <th style={{ padding: '12px 16px', fontWeight: 500 }}>Status</th>
+                <th style={{ padding: '12px 16px', textAlign: 'right', fontWeight: 500 }}>Actions</th>
               </tr>
             </thead>
             <tbody>
               {dishes.map((dish) => (
-                <tr key={dish.id} style={{ borderBottom: '1px solid var(--border)' }}>
-                  <td style={{ padding: '12px 16px', fontWeight: 600 }}>{dish.name}</td>
-                  <td style={{ padding: '12px 16px' }}>{dish.categoryName}</td>
-                  <td style={{ padding: '12px 16px' }}>{dish.nutrition?.calories} kcal</td>
-                  <td style={{ padding: '12px 16px', fontWeight: 700 }}>{formatCurrency(dish.basePrice)}</td>
+                <tr key={dish.id} style={{ borderBottom: '1px solid var(--border, #E5E7EB)' }}>
+                  <td style={{ padding: '12px 16px', fontWeight: 600, color: 'var(--text-strong, #111827)' }}>{dish.name}</td>
+                  <td style={{ padding: '12px 16px', color: 'var(--text-body, #374151)' }}>{dish.categoryName}</td>
+                  <td style={{ padding: '12px 16px', color: 'var(--text-muted, #6B7280)', fontVariantNumeric: 'tabular-nums' }}>{dish.nutrition?.calories} kcal</td>
+                  <td style={{ padding: '12px 16px', fontWeight: 600, color: 'var(--text-strong, #111827)', fontVariantNumeric: 'tabular-nums' }}>{formatCurrency(dish.basePrice)}</td>
                   <td style={{ padding: '12px 16px' }}>
                     <StatusBadge variant={getStatusVariant(dish.status)}>
                       {dish.status}

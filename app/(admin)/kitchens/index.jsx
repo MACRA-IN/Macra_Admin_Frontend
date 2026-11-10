@@ -40,11 +40,11 @@ export default function KitchensIndexPage() {
     <div style={{ display: 'flex', flexDirection: 'column', gap: '24px' }}>
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '16px' }}>
         <div>
-          <h1 style={{ fontSize: '24px', fontWeight: 700, color: 'var(--text-strong)' }}>
-            Cloud Kitchen Facilities
+          <h1 style={{ fontSize: '22px', fontWeight: 600, color: 'var(--text-strong, #111827)', letterSpacing: '-0.01em' }}>
+            Kitchen facilities
           </h1>
-          <p style={{ fontSize: '14px', color: 'var(--text-muted)' }}>
-            Monitor kitchen operational statuses, live active orders, and inventory threshold alerts.
+          <p style={{ fontSize: '13.5px', color: 'var(--text-muted, #6B7280)' }}>
+            Monitor kitchen operational statuses, live active orders, and inventory threshold alerts
           </p>
         </div>
       </div>
@@ -55,10 +55,11 @@ export default function KitchensIndexPage() {
           display: 'flex',
           gap: '12px',
           alignItems: 'center',
-          backgroundColor: 'var(--surface)',
-          padding: '16px',
-          borderRadius: 'var(--radius-lg)',
-          border: '1px solid var(--border)',
+          backgroundColor: 'var(--surface, #FFFFFF)',
+          padding: '14px 16px',
+          borderRadius: 'var(--radius-md, 12px)',
+          border: '1px solid var(--border, #E5E7EB)',
+          boxShadow: 'var(--shadow-sm, 0 1px 2px rgba(0, 0, 0, 0.05))',
           flexWrap: 'wrap',
         }}
       >
@@ -85,18 +86,18 @@ export default function KitchensIndexPage() {
         style={{
           display: 'grid',
           gridTemplateColumns: 'repeat(auto-fill, minmax(340px, 1fr))',
-          gap: '20px',
+          gap: '16px',
         }}
       >
         {filteredKitchens.map((k) => (
           <div
             key={k.id}
             style={{
-              backgroundColor: 'var(--surface)',
-              border: '1px solid var(--border)',
-              borderRadius: 'var(--radius-lg)',
+              backgroundColor: 'var(--surface, #FFFFFF)',
+              border: '1px solid var(--border, #E5E7EB)',
+              borderRadius: 'var(--radius-md, 12px)',
               padding: '20px',
-              boxShadow: 'var(--shadow-card)',
+              boxShadow: 'var(--shadow-sm, 0 1px 2px rgba(0, 0, 0, 0.05))',
               display: 'flex',
               flexDirection: 'column',
               justifyContent: 'space-between',
@@ -108,20 +109,20 @@ export default function KitchensIndexPage() {
                 <StatusBadge variant={getStatusVariant(k.status)}>
                   {k.status}
                 </StatusBadge>
-                <div style={{ display: 'flex', alignItems: 'center', gap: '4px', fontSize: '13px', fontWeight: 600, color: '#D97706' }}>
+                <div style={{ display: 'flex', alignItems: 'center', gap: '4px', fontSize: '13px', fontWeight: 600, color: '#D97706', fontVariantNumeric: 'tabular-nums' }}>
                   <Star size={14} fill="#D97706" /> {k.rating}
                 </div>
               </div>
 
-              <h2 style={{ fontSize: '18px', fontWeight: 700, color: 'var(--text-strong)', marginTop: '4px' }}>
+              <h2 style={{ fontSize: '16px', fontWeight: 600, color: 'var(--text-strong, #111827)', marginTop: '4px' }}>
                 {k.name}
               </h2>
-              <p style={{ fontSize: '13px', color: 'var(--text-muted)', marginTop: '2px', lineHeight: '1.4' }}>
+              <p style={{ fontSize: '13px', color: 'var(--text-muted, #6B7280)', marginTop: '2px', lineHeight: '1.4' }}>
                 {k.address}
               </p>
 
-              <div style={{ display: 'flex', alignItems: 'center', gap: '6px', fontSize: '12px', color: 'var(--text-muted)', marginTop: '10px' }}>
-                <Clock size={14} /> Operating Hours: {k.openedAt} - {k.closesAt}
+              <div style={{ display: 'flex', alignItems: 'center', gap: '6px', fontSize: '12px', color: 'var(--text-muted, #6B7280)', marginTop: '10px' }}>
+                <Clock size={14} /> Operating hours: {k.openedAt} - {k.closesAt}
               </div>
             </div>
 
@@ -130,20 +131,21 @@ export default function KitchensIndexPage() {
                 display: 'grid',
                 gridTemplateColumns: '1fr 1fr',
                 gap: '8px',
-                backgroundColor: 'var(--surface-alt)',
+                backgroundColor: 'var(--surface-alt, #F9FAFB)',
                 padding: '12px',
-                borderRadius: '8px',
+                borderRadius: '6px',
+                border: '1px solid var(--border, #E5E7EB)',
               }}
             >
               <div>
-                <div style={{ fontSize: '11px', color: 'var(--text-muted)', fontWeight: 600 }}>ACTIVE ORDERS</div>
-                <div style={{ fontSize: '18px', fontWeight: 700, color: 'var(--pink-700)' }}>
+                <div style={{ fontSize: '11.5px', color: 'var(--text-muted, #6B7280)', fontWeight: 500 }}>Active orders</div>
+                <div style={{ fontSize: '17px', fontWeight: 600, color: 'var(--text-strong, #111827)', fontVariantNumeric: 'tabular-nums' }}>
                   {k.activeOrdersCount}
                 </div>
               </div>
               <div>
-                <div style={{ fontSize: '11px', color: 'var(--text-muted)', fontWeight: 600 }}>STOCK ALERTS</div>
-                <div style={{ fontSize: '18px', fontWeight: 700, color: k.lowStockAlertsCount > 0 ? 'var(--danger)' : 'var(--success)' }}>
+                <div style={{ fontSize: '11.5px', color: 'var(--text-muted, #6B7280)', fontWeight: 500 }}>Stock alerts</div>
+                <div style={{ fontSize: '17px', fontWeight: 600, color: k.lowStockAlertsCount > 0 ? 'var(--danger, #DC2626)' : 'var(--success, #059669)', fontVariantNumeric: 'tabular-nums' }}>
                   {k.lowStockAlertsCount}
                 </div>
               </div>
@@ -152,9 +154,9 @@ export default function KitchensIndexPage() {
             <Button
               variant="outline"
               onClick={() => router.push(`/kitchens/${k.id}`)}
-              leftIcon={<Eye size={16} />}
+              leftIcon={<Eye size={15} />}
             >
-              View 11-Tab Details
+              View details
             </Button>
           </div>
         ))}

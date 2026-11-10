@@ -33,14 +33,14 @@ export default function SupportIndexPage() {
   );
 
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: '24px' }}>
+    <div style={{ display: 'flex', flexDirection: 'column', gap: '20px' }}>
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '16px' }}>
         <div>
-          <h1 style={{ fontSize: '24px', fontWeight: 700, color: 'var(--text-strong)' }}>
-            Customer Support & Complaints Desk
+          <h1 style={{ fontSize: '22px', fontWeight: 600, color: 'var(--text-strong, #111827)', letterSpacing: '-0.01em' }}>
+            Support & complaints
           </h1>
-          <p style={{ fontSize: '14px', color: 'var(--text-muted)' }}>
-            Handle customer disputes, track SLA resolutions, and collaborate via internal team threads.
+          <p style={{ fontSize: '13.5px', color: 'var(--text-muted, #6B7280)' }}>
+            Handle customer disputes, track SLA resolutions, and collaborate via internal team threads
           </p>
         </div>
       </div>
@@ -51,10 +51,11 @@ export default function SupportIndexPage() {
           display: 'flex',
           gap: '12px',
           alignItems: 'center',
-          backgroundColor: 'var(--surface)',
-          padding: '16px',
-          borderRadius: 'var(--radius-lg)',
-          border: '1px solid var(--border)',
+          backgroundColor: 'var(--surface, #FFFFFF)',
+          padding: '14px 16px',
+          borderRadius: 'var(--radius-md, 12px)',
+          border: '1px solid var(--border, #E5E7EB)',
+          boxShadow: 'var(--shadow-sm, 0 1px 2px rgba(0, 0, 0, 0.05))',
           flexWrap: 'wrap',
         }}
       >
@@ -87,32 +88,32 @@ export default function SupportIndexPage() {
       </div>
 
       {/* Tickets Table */}
-      <div style={{ backgroundColor: 'var(--surface)', border: '1px solid var(--border)', borderRadius: 'var(--radius-lg)', overflowX: 'auto' }}>
-        <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '14px' }}>
+      <div style={{ backgroundColor: 'var(--surface, #FFFFFF)', border: '1px solid var(--border, #E5E7EB)', borderRadius: 'var(--radius-md, 12px)', overflowX: 'auto', boxShadow: 'var(--shadow-sm, 0 1px 2px rgba(0, 0, 0, 0.05))' }}>
+        <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '13.5px' }}>
           <thead>
-            <tr style={{ borderBottom: '1px solid var(--border)', textAlign: 'left', color: 'var(--text-muted)', fontSize: '12px' }}>
-              <th style={{ padding: '12px 16px' }}>TICKET ID</th>
-              <th style={{ padding: '12px 16px' }}>SUBJECT</th>
-              <th style={{ padding: '12px 16px' }}>CUSTOMER</th>
-              <th style={{ padding: '12px 16px' }}>LINKED ORDER</th>
-              <th style={{ padding: '12px 16px' }}>PRIORITY</th>
-              <th style={{ padding: '12px 16px' }}>STATUS</th>
-              <th style={{ padding: '12px 16px', textAlign: 'right' }}>ACTIONS</th>
+            <tr style={{ borderBottom: '1px solid var(--border, #E5E7EB)', textAlign: 'left', color: 'var(--text-muted, #6B7280)', fontSize: '12px', backgroundColor: 'var(--surface-alt, #F9FAFB)' }}>
+              <th style={{ padding: '12px 16px', fontWeight: 500 }}>Ticket ID</th>
+              <th style={{ padding: '12px 16px', fontWeight: 500 }}>Subject</th>
+              <th style={{ padding: '12px 16px', fontWeight: 500 }}>Customer</th>
+              <th style={{ padding: '12px 16px', fontWeight: 500 }}>Linked order</th>
+              <th style={{ padding: '12px 16px', fontWeight: 500 }}>Priority</th>
+              <th style={{ padding: '12px 16px', fontWeight: 500 }}>Status</th>
+              <th style={{ padding: '12px 16px', textAlign: 'right', fontWeight: 500 }}>Actions</th>
             </tr>
           </thead>
           <tbody>
             {filtered.map((t) => (
               <tr
                 key={t.id}
-                style={{ borderBottom: '1px solid var(--border)', cursor: 'pointer' }}
+                style={{ borderBottom: '1px solid var(--border, #E5E7EB)', cursor: 'pointer' }}
                 onClick={() => router.push(`/support/${t.id}`)}
               >
-                <td style={{ padding: '12px 16px', fontWeight: 600, color: 'var(--pink-700)' }}>{t.id}</td>
-                <td style={{ padding: '12px 16px', fontWeight: 600 }}>{t.subject}</td>
-                <td style={{ padding: '12px 16px' }}>{t.customerName}</td>
-                <td style={{ padding: '12px 16px', fontWeight: 600 }}>#{t.orderId}</td>
+                <td style={{ padding: '12px 16px', fontWeight: 600, color: 'var(--text-strong, #111827)', fontVariantNumeric: 'tabular-nums' }}>{t.id}</td>
+                <td style={{ padding: '12px 16px', fontWeight: 600, color: 'var(--text-strong, #111827)' }}>{t.subject}</td>
+                <td style={{ padding: '12px 16px', color: 'var(--text-body, #374151)' }}>{t.customerName}</td>
+                <td style={{ padding: '12px 16px', fontWeight: 500, color: 'var(--text-muted, #6B7280)', fontVariantNumeric: 'tabular-nums' }}>#{t.orderId}</td>
                 <td style={{ padding: '12px 16px' }}>
-                  <span style={{ fontSize: '12px', fontWeight: 700, color: t.priority === 'HIGH' ? 'var(--danger)' : 'var(--text-body)' }}>
+                  <span style={{ fontSize: '12px', fontWeight: 600, color: t.priority === 'HIGH' ? 'var(--danger, #DC2626)' : 'var(--text-body, #374151)' }}>
                     {t.priority}
                   </span>
                 </td>
@@ -122,8 +123,8 @@ export default function SupportIndexPage() {
                   </StatusBadge>
                 </td>
                 <td style={{ padding: '12px 16px', textAlign: 'right' }}>
-                  <Button size="sm" variant="ghost">
-                    <MessageSquare size={16} />
+                  <Button size="sm" variant="outline">
+                    View
                   </Button>
                 </td>
               </tr>

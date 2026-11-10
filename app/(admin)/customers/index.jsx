@@ -1,144 +1,120 @@
 import React, { useState } from 'react';
 import { useRouter } from 'expo-router';
+import { useQuery } from '@tanstack/react-query';
+import { useAuth } from '../../../src/auth/AuthContext';
+import { customersService } from '../../../src/services';
 import { formatCurrency } from '../../../src/utils/format';
 import { formatDate } from '../../../src/utils/dates';
 import { Button } from '../../../src/components/common/Button';
-import { Input } from '../../../src/components/forms/Input';
 import { StatusBadge } from '../../../src/components/common/StatusBadge';
-import { Users, Search, Eye, ShieldCheck, Mail, Phone } from 'lucide-react';
-
-const MOCK_CUSTOMERS = [
-  {
-    id: 'cust-101',
-    name: 'Priya Sundaram',
-    phone: '+91 98888 12345',
-    email: 'priya.sundaram@gmail.com',
-    city: 'Hyderabad',
-    totalOrders: 18,
-    lifetimeSpendPaise: 845000,
-    loyaltyTier: 'Gold Member',
-    status: 'ACTIVE',
-    joinedAt: '2026-01-12T00:00:00Z',
-  },
-  {
-    id: 'cust-102',
-    name: 'Rahul Kapoor',
-    phone: '+91 97777 23456',
-    email: 'rahul.kapoor@outlook.com',
-    city: 'Hyderabad',
-    totalOrders: 12,
-    lifetimeSpendPaise: 540000,
-    loyaltyTier: 'Silver Member',
-    status: 'ACTIVE',
-    joinedAt: '2026-01-28T00:00:00Z',
-  },
-  {
-    id: 'cust-103',
-    name: 'Ananya Roy',
-    phone: '+91 96666 34567',
-    email: 'ananya.roy@yahoo.com',
-    city: 'Hyderabad',
-    totalOrders: 29,
-    lifetimeSpendPaise: 1420000,
-    loyaltyTier: 'Platinum Elite',
-    status: 'ACTIVE',
-    joinedAt: '2025-11-10T00:00:00Z',
-  },
-  {
-    id: 'cust-104',
-    name: 'Vikram Seth',
-    phone: '+91 95555 45678',
-    email: 'vikram.seth@corp.in',
-    city: 'Hyderabad',
-    totalOrders: 6,
-    lifetimeSpendPaise: 290000,
-    loyaltyTier: 'Bronze Member',
-    status: 'SUSPENDED',
-    joinedAt: '2026-02-04T00:00:00Z',
-  },
-  {
-    id: 'cust-201',
-    name: 'Deepa Nair',
-    phone: '+91 94444 56789',
-    email: 'deepa.nair@icloud.com',
-    city: 'Bengaluru',
-    totalOrders: 22,
-    lifetimeSpendPaise: 980000,
-    loyaltyTier: 'Gold Member',
-    status: 'ACTIVE',
-    joinedAt: '2025-12-15T00:00:00Z',
-  },
-];
+import { PageHeader } from '../../../src/components/common/PageHeader';
+import { FilterBar } from '../../../src/components/common/FilterBar';
+import { Users, Eye, Mail, Phone, Calendar } from 'lucide-react';
 
 export default function CustomersIndexPage() {
   const router = useRouter();
+  const { activeCityId } = useAuth();
   const [search, setSearch] = useState('');
+  const [statusFilter, setStatusFilter] = useState('ALL');
 
-  const filtered = MOCK_CUSTOMERS.filter(
-    (c) =>
-      c.name.toLowerCase().includes(search.toLowerCase()) ||
-      c.phone.includes(search) ||
-      c.email.toLowerCase().includes(search.toLowerCase())
-  );
+  const { data, isLoading } = useQuery({
+    queryKey: ['customersList', activeCityId, statusFilter, search],
+    queryFn: () => customersService.getCustomers({ cityId: activeCityId, status: statusFilter, search }),
+  });
+
+  const customers = data?.data || [];
 
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: '24px' }}>
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '16px' }}>
-        <div>
-          <h1 style={{ fontSize: '24px', fontWeight: 700, color: 'var(--text-strong)' }}>
-            Customer Management (360° Profiles)
-          </h1>
-          <p style={{ fontSize: '14px', color: 'var(--text-muted)' }}>
-            Inspect customer lifetimes, delivery addresses, ticket disputes, and masked payment tokens.
-          </p>
-        </div>
-      </div>
+    <div style={{ display: 'flex', flexDirection: 'column', gap: '20px' }}>
+      <PageHeader
+        title="Customers"
+        subtitle="Manage registered profiles, verified delivery addresses, lifetime spend, and account access"
+      />
 
-      <div style={{ backgroundColor: 'var(--surface)', border: '1px solid var(--border)', borderRadius: 'var(--radius-lg)', padding: '16px' }}>
-        <div style={{ maxWidth: '340px', marginBottom: '16px' }}>
-          <Input
-            placeholder="Search by customer name, phone or email..."
-            leftIcon={<Search size={16} />}
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
-          />
-        </div>
+      <FilterBar
+        searchValue={search}
+        onSearchChange={setSearch}
+        searchPlaceholder="Search customer by name, email, or phone..."
+        totalCount={customers.length}
+        filters={
+          <div style={{ display: 'flex', gap: '6px' }}>
+            {['ALL', 'ACTIVE', 'SUSPENDED'].map((st) => (
+              <button
+                key={st}
+                type="button"
+                onClick={() => setStatusFilter(st)}
+                style={{
+                  padding: '6px 12px',
+                  borderRadius: 'var(--radius-sm, 6px)',
+                  border: '1px solid',
+                  borderColor: statusFilter === st ? 'var(--pink-500, #FF2B85)' : 'var(--border, #E5E7EB)',
+                  backgroundColor: statusFilter === st ? 'var(--pink-50, #FFF1F7)' : 'transparent',
+                  color: statusFilter === st ? 'var(--pink-700, #BA0F5E)' : 'var(--text-body, #374151)',
+                  fontWeight: statusFilter === st ? 600 : 500,
+                  fontSize: '12.5px',
+                  cursor: 'pointer',
+                  transition: 'all 0.12s ease',
+                }}
+              >
+                {st === 'ALL' ? 'All Customers' : st === 'ACTIVE' ? 'Active' : 'Suspended'}
+              </button>
+            ))}
+          </div>
+        }
+      />
 
+      <div style={{ backgroundColor: 'var(--surface, #FFFFFF)', border: '1px solid var(--border, #E5E7EB)', borderRadius: 'var(--radius-md, 12px)', padding: '16px', boxShadow: 'var(--shadow-sm, 0 1px 2px rgba(0, 0, 0, 0.05))' }}>
         <div style={{ overflowX: 'auto' }}>
-          <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '14px' }}>
+          <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '13.5px' }}>
             <thead>
-              <tr style={{ borderBottom: '1px solid var(--border)', textAlign: 'left', color: 'var(--text-muted)', fontSize: '12px' }}>
-                <th style={{ padding: '12px 16px' }}>CUSTOMER</th>
-                <th style={{ padding: '12px 16px' }}>CONTACT</th>
-                <th style={{ padding: '12px 16px' }}>CITY</th>
-                <th style={{ padding: '12px 16px' }}>ORDERS</th>
-                <th style={{ padding: '12px 16px' }}>LIFETIME SPEND</th>
-                <th style={{ padding: '12px 16px' }}>TIER</th>
-                <th style={{ padding: '12px 16px' }}>STATUS</th>
-                <th style={{ padding: '12px 16px', textAlign: 'right' }}>ACTIONS</th>
+              <tr style={{ borderBottom: '1px solid var(--border, #E5E7EB)', textAlign: 'left', color: 'var(--text-muted, #6B7280)', fontSize: '12px', backgroundColor: 'var(--surface-alt, #F9FAFB)' }}>
+                <th style={{ padding: '12px 16px', fontWeight: 500 }}>Customer</th>
+                <th style={{ padding: '12px 16px', fontWeight: 500 }}>Contact</th>
+                <th style={{ padding: '12px 16px', fontWeight: 500 }}>City</th>
+                <th style={{ padding: '12px 16px', fontWeight: 500 }}>Orders</th>
+                <th style={{ padding: '12px 16px', fontWeight: 500 }}>Lifetime spend</th>
+                <th style={{ padding: '12px 16px', fontWeight: 500 }}>Registered</th>
+                <th style={{ padding: '12px 16px', fontWeight: 500 }}>Status</th>
+                <th style={{ padding: '12px 16px', textAlign: 'right', fontWeight: 500 }}>Actions</th>
               </tr>
             </thead>
             <tbody>
-              {filtered.map((c) => (
+              {customers.map((c) => (
                 <tr
                   key={c.id}
-                  style={{ borderBottom: '1px solid var(--border)', cursor: 'pointer' }}
+                  style={{ borderBottom: '1px solid var(--border, #E5E7EB)', cursor: 'pointer' }}
                   onClick={() => router.push(`/customers/${c.id}`)}
                 >
-                  <td style={{ padding: '12px 16px', fontWeight: 600 }}>{c.name}</td>
                   <td style={{ padding: '12px 16px' }}>
-                    <div style={{ fontSize: '13px' }}>{c.phone}</div>
-                    <div style={{ fontSize: '11px', color: 'var(--text-muted)' }}>{c.email}</div>
-                  </td>
-                  <td style={{ padding: '12px 16px' }}>{c.city}</td>
-                  <td style={{ padding: '12px 16px', fontWeight: 600 }}>{c.totalOrders}</td>
-                  <td style={{ padding: '12px 16px', fontWeight: 700, color: 'var(--pink-700)' }}>
-                    {formatCurrency(c.lifetimeSpendPaise)}
+                    <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
+                      <img
+                        src={c.avatar || 'https://images.unsplash.com/photo-1494790108377-be9c29b29330?w=100'}
+                        alt={c.name}
+                        style={{ width: '36px', height: '36px', borderRadius: '999px', objectFit: 'cover' }}
+                      />
+                      <div>
+                        <div style={{ fontWeight: 600, color: 'var(--text-strong, #111827)' }}>{c.name}</div>
+                        <div style={{ fontSize: '11px', color: 'var(--text-muted, #6B7280)', fontVariantNumeric: 'tabular-nums' }}>{c.id}</div>
+                      </div>
+                    </div>
                   </td>
                   <td style={{ padding: '12px 16px' }}>
-                    <span style={{ backgroundColor: 'var(--pink-50)', color: 'var(--pink-700)', padding: '2px 8px', borderRadius: '4px', fontSize: '11px', fontWeight: 600 }}>
-                      {c.loyaltyTier}
-                    </span>
+                    <div style={{ display: 'flex', flexDirection: 'column', gap: '2px', fontSize: '12px' }}>
+                      <span style={{ display: 'flex', alignItems: 'center', gap: '4px' }}>
+                        <Mail size={12} color="var(--text-muted, #6B7280)" /> {c.email}
+                      </span>
+                      <span style={{ display: 'flex', alignItems: 'center', gap: '4px', color: 'var(--text-muted, #6B7280)' }}>
+                        <Phone size={12} /> {c.phone}
+                      </span>
+                    </div>
+                  </td>
+                  <td style={{ padding: '12px 16px', color: 'var(--text-body, #374151)' }}>{c.cityName}</td>
+                  <td style={{ padding: '12px 16px', fontWeight: 600, fontVariantNumeric: 'tabular-nums' }}>{c.totalOrders}</td>
+                  <td style={{ padding: '12px 16px', fontWeight: 600, color: 'var(--text-strong, #111827)', fontVariantNumeric: 'tabular-nums' }}>
+                    {formatCurrency(c.totalSpentPaise)}
+                  </td>
+                  <td style={{ padding: '12px 16px', color: 'var(--text-muted, #6B7280)', fontSize: '12.5px' }}>
+                    {c.registrationDate}
                   </td>
                   <td style={{ padding: '12px 16px' }}>
                     <StatusBadge variant={c.status === 'ACTIVE' ? 'success' : 'danger'}>
@@ -146,8 +122,15 @@ export default function CustomersIndexPage() {
                     </StatusBadge>
                   </td>
                   <td style={{ padding: '12px 16px', textAlign: 'right' }}>
-                    <Button size="sm" variant="ghost">
-                      <Eye size={16} />
+                    <Button
+                      size="sm"
+                      variant="outline"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        router.push(`/customers/${c.id}`);
+                      }}
+                    >
+                      Profile
                     </Button>
                   </td>
                 </tr>
@@ -159,4 +142,3 @@ export default function CustomersIndexPage() {
     </div>
   );
 }
-

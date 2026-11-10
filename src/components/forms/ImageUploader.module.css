@@ -1,0 +1,78 @@
+.uploader {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2, 8px);
+}
+
+.label {
+  font-size: var(--font-size-sm, 13px);
+  font-weight: 500;
+  color: var(--text-strong, #111827);
+}
+
+.dropzone {
+  border: 2px dashed var(--border, #E5E7EB);
+  border-radius: var(--radius-md, 12px);
+  padding: 24px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2, 8px);
+  cursor: pointer;
+  background-color: var(--surface-alt, #F9FAFB);
+  transition: all var(--dur-fast, 120ms);
+  text-align: center;
+}
+
+.dropzone:hover {
+  border-color: var(--pink-500, #FF2B85);
+  background-color: var(--pink-50, #FFF1F7);
+}
+
+.icon {
+  color: var(--pink-500, #FF2B85);
+}
+
+.hint {
+  font-size: var(--font-size-xs, 12px);
+  color: var(--text-muted, #6B7280);
+}
+
+.previewContainer {
+  position: relative;
+  width: 140px;
+  height: 140px;
+  border-radius: var(--radius-md, 12px);
+  overflow: hidden;
+  border: 1px solid var(--border, #E5E7EB);
+  box-shadow: var(--shadow-sm, 0 1px 2px rgba(0, 0, 0, 0.05));
+}
+
+.previewImage {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.removeButton {
+  position: absolute;
+  top: 6px;
+  right: 6px;
+  background-color: rgba(220, 38, 38, 0.9);
+  color: #FFFFFF;
+  border: none;
+  width: 24px;
+  height: 24px;
+  border-radius: var(--radius-sm, 4px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: background-color var(--dur-fast, 120ms);
+}
+
+.removeButton:hover {
+  background-color: #DC2626;
+}
+

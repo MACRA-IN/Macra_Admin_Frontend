@@ -1,109 +1,131 @@
 import React, { useState } from 'react';
 import { useRouter } from 'expo-router';
+import { useQuery } from '@tanstack/react-query';
+import { useAuth } from '../../../src/auth/AuthContext';
+import { campaignsService } from '../../../src/services';
 import { formatDate } from '../../../src/utils/dates';
 import { Button } from '../../../src/components/common/Button';
 import { StatusBadge } from '../../../src/components/common/StatusBadge';
+import { PageHeader } from '../../../src/components/common/PageHeader';
+import { FilterBar } from '../../../src/components/common/FilterBar';
 import { Bell, Plus, Send, Users, Eye, ArrowRight } from 'lucide-react';
-
-const MOCK_CAMPAIGNS = [
-  {
-    id: 'camp-01',
-    title: 'Weekend High-Protein Lunch Special',
-    targetSegment: 'Gold & Platinum Members in Hyderabad',
-    sentCount: 1240,
-    deliveredCount: 1210,
-    openedCount: 480,
-    clickedCount: 220,
-    conversionsCount: 68,
-    status: 'COMPLETED',
-    sentAt: '2026-11-08T11:30:00Z',
-  },
-  {
-    id: 'camp-02',
-    title: 'New Koramangala Kitchen Launch Voucher',
-    targetSegment: 'Unserviceable leads in Bengaluru 560095',
-    sentCount: 850,
-    deliveredCount: 840,
-    openedCount: 390,
-    clickedCount: 180,
-    conversionsCount: 44,
-    status: 'COMPLETED',
-    sentAt: '2026-11-06T10:00:00Z',
-  },
-  {
-    id: 'camp-03',
-    title: 'Keto Dinner Flash Drop',
-    targetSegment: 'Keto affinity users (Last 30 days)',
-    sentCount: 0,
-    deliveredCount: 0,
-    openedCount: 0,
-    clickedCount: 0,
-    conversionsCount: 0,
-    status: 'SCHEDULED',
-    sentAt: '2026-11-10T18:00:00Z',
-  },
-];
 
 export default function NotificationsIndexPage() {
   const router = useRouter();
-  const [campaigns, setCampaigns] = useState(MOCK_CAMPAIGNS);
+  const { activeCityId } = useAuth();
+  const [search, setSearch] = useState('');
+  const [statusFilter, setStatusFilter] = useState('ALL');
+
+  const { data, isLoading } = useQuery({
+    queryKey: ['campaignsList', activeCityId, statusFilter, search],
+    queryFn: () => campaignsService.getCampaigns({ cityId: activeCityId, status: statusFilter, search }),
+  });
+
+  const campaigns = data?.data || [];
 
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: '24px' }}>
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '16px' }}>
-        <div>
-          <h1 style={{ fontSize: '24px', fontWeight: 700, color: 'var(--text-strong)' }}>
-            Push Notifications & Marketing Campaigns
-          </h1>
-          <p style={{ fontSize: '14px', color: 'var(--text-muted)' }}>
-            Author targeted promotional push notifications with real-time mobile preview and conversion tracking.
-          </p>
-        </div>
+    <div style={{ display: 'flex', flexDirection: 'column', gap: '20px' }}>
+      <PageHeader
+        title="Notifications & campaigns"
+        subtitle="Author targeted promotional push notifications with real-time lock-screen preview and delivery metrics"
+        actions={
+          <Button
+            variant="primary"
+            leftIcon={<Plus size={15} />}
+            onClick={() => router.push('/notifications/campaign-new')}
+          >
+            Create campaign
+          </Button>
+        }
+      />
 
-        <Button
-          variant="primary"
-          leftIcon={<Plus size={16} />}
-          onClick={() => router.push('/notifications/campaign-new')}
-        >
-          Create Campaign
-        </Button>
-      </div>
-
-      <div style={{ backgroundColor: 'var(--surface)', border: '1px solid var(--border)', borderRadius: 'var(--radius-lg)', overflowX: 'auto' }}>
-        <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '14px' }}>
-          <thead>
-            <tr style={{ borderBottom: '1px solid var(--border)', textAlign: 'left', color: 'var(--text-muted)', fontSize: '12px' }}>
-              <th style={{ padding: '12px 16px' }}>CAMPAIGN TITLE</th>
-              <th style={{ padding: '12px 16px' }}>AUDIENCE SEGMENT</th>
-              <th style={{ padding: '12px 16px' }}>SENT</th>
-              <th style={{ padding: '12px 16px' }}>OPEN RATE</th>
-              <th style={{ padding: '12px 16px' }}>ORDERS ATTRIBUTED</th>
-              <th style={{ padding: '12px 16px' }}>STATUS</th>
-            </tr>
-          </thead>
-          <tbody>
-            {campaigns.map((c) => (
-              <tr key={c.id} style={{ borderBottom: '1px solid var(--border)' }}>
-                <td style={{ padding: '12px 16px', fontWeight: 600 }}>{c.title}</td>
-                <td style={{ padding: '12px 16px', color: 'var(--text-muted)', fontSize: '13px' }}>{c.targetSegment}</td>
-                <td style={{ padding: '12px 16px' }}>{c.sentCount > 0 ? c.sentCount.toLocaleString() : '-'}</td>
-                <td style={{ padding: '12px 16px' }}>
-                  {c.sentCount > 0 ? `${Math.round((c.openedCount / c.sentCount) * 100)}%` : '-'}
-                </td>
-                <td style={{ padding: '12px 16px', fontWeight: 700, color: 'var(--pink-700)' }}>
-                  {c.conversionsCount > 0 ? `${c.conversionsCount} orders` : '-'}
-                </td>
-                <td style={{ padding: '12px 16px' }}>
-                  <StatusBadge variant={c.status === 'COMPLETED' ? 'success' : 'warning'}>
-                    {c.status}
-                  </StatusBadge>
-                </td>
-              </tr>
+      <FilterBar
+        searchValue={search}
+        onSearchChange={setSearch}
+        searchPlaceholder="Search campaigns by title or message..."
+        totalCount={campaigns.length}
+        filters={
+          <div style={{ display: 'flex', gap: '6px' }}>
+            {['ALL', 'ACTIVE', 'SCHEDULED'].map((st) => (
+              <button
+                key={st}
+                type="button"
+                onClick={() => setStatusFilter(st)}
+                style={{
+                  padding: '6px 12px',
+                  borderRadius: 'var(--radius-sm, 6px)',
+                  border: '1px solid',
+                  borderColor: statusFilter === st ? 'var(--pink-500, #FF2B85)' : 'var(--border, #E5E7EB)',
+                  backgroundColor: statusFilter === st ? 'var(--pink-50, #FFF1F7)' : 'transparent',
+                  color: statusFilter === st ? 'var(--pink-700, #BA0F5E)' : 'var(--text-body, #374151)',
+                  fontWeight: statusFilter === st ? 600 : 500,
+                  fontSize: '12.5px',
+                  cursor: 'pointer',
+                  transition: 'all 0.12s ease',
+                }}
+              >
+                {st === 'ALL' ? 'All campaigns' : st === 'ACTIVE' ? 'Active' : 'Scheduled'}
+              </button>
             ))}
-          </tbody>
-        </table>
+          </div>
+        }
+      />
+
+      <div style={{ backgroundColor: 'var(--surface, #FFFFFF)', border: '1px solid var(--border, #E5E7EB)', borderRadius: 'var(--radius-md, 12px)', padding: '16px', boxShadow: 'var(--shadow-sm, 0 1px 2px rgba(0, 0, 0, 0.05))' }}>
+        <div style={{ overflowX: 'auto' }}>
+          <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '13.5px' }}>
+            <thead>
+              <tr style={{ borderBottom: '1px solid var(--border, #E5E7EB)', textAlign: 'left', color: 'var(--text-muted, #6B7280)', fontSize: '12px', backgroundColor: 'var(--surface-alt, #F9FAFB)' }}>
+                <th style={{ padding: '12px 16px', fontWeight: 500 }}>Campaign</th>
+                <th style={{ padding: '12px 16px', fontWeight: 500 }}>Target audience</th>
+                <th style={{ padding: '12px 16px', fontWeight: 500 }}>City</th>
+                <th style={{ padding: '12px 16px', fontWeight: 500 }}>Recipients</th>
+                <th style={{ padding: '12px 16px', fontWeight: 500 }}>Open rate</th>
+                <th style={{ padding: '12px 16px', fontWeight: 500 }}>Conversions</th>
+                <th style={{ padding: '12px 16px', fontWeight: 500 }}>Status</th>
+                <th style={{ padding: '12px 16px', textAlign: 'right', fontWeight: 500 }}>Actions</th>
+              </tr>
+            </thead>
+            <tbody>
+              {campaigns.map((camp) => {
+                const openRate = camp.sentCount > 0 ? ((camp.openedCount / camp.sentCount) * 100).toFixed(1) : '0.0';
+
+                return (
+                  <tr key={camp.id} style={{ borderBottom: '1px solid var(--border, #E5E7EB)' }}>
+                    <td style={{ padding: '12px 16px' }}>
+                      <div style={{ fontWeight: 600, color: 'var(--text-strong, #111827)' }}>{camp.title}</div>
+                      <div style={{ fontSize: '12px', color: 'var(--text-muted, #6B7280)', maxWidth: '300px', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                        {camp.message}
+                      </div>
+                    </td>
+                    <td style={{ padding: '12px 16px', color: 'var(--text-body, #374151)' }}>{camp.targetAudience}</td>
+                    <td style={{ padding: '12px 16px', color: 'var(--text-body, #374151)' }}>{camp.cityName}</td>
+                    <td style={{ padding: '12px 16px', fontWeight: 600, fontVariantNumeric: 'tabular-nums' }}>{camp.sentCount.toLocaleString('en-IN')}</td>
+                    <td style={{ padding: '12px 16px', fontWeight: 600, color: 'var(--text-strong, #111827)', fontVariantNumeric: 'tabular-nums' }}>
+                      {openRate}%
+                    </td>
+                    <td style={{ padding: '12px 16px', fontWeight: 600, fontVariantNumeric: 'tabular-nums' }}>{camp.conversionsCount} orders</td>
+                    <td style={{ padding: '12px 16px' }}>
+                      <StatusBadge variant={camp.status === 'ACTIVE' ? 'success' : 'info'}>
+                        {camp.status}
+                      </StatusBadge>
+                    </td>
+                    <td style={{ padding: '12px 16px', textAlign: 'right' }}>
+                      <Button
+                        size="sm"
+                        variant="outline"
+                        onClick={() => router.push('/notifications/campaign-new')}
+                      >
+                        Clone
+                      </Button>
+                    </td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+        </div>
       </div>
     </div>
   );
 }
-

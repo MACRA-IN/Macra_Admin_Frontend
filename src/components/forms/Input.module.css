@@ -25,10 +25,11 @@
 
 .input {
   width: 100%;
-  padding: 10px 14px;
+  padding: 8px 12px;
+  min-height: 38px;
   background-color: var(--surface);
   border: 1px solid var(--border);
-  border-radius: var(--radius-md);
+  border-radius: var(--radius-sm, 6px);
   font-family: var(--font-body);
   font-size: var(--font-size-base);
   color: var(--text-strong);
@@ -39,7 +40,7 @@
 
 .input:focus {
   border-color: var(--pink-500);
-  box-shadow: 0 0 0 3px rgba(255, 43, 133, 0.12);
+  box-shadow: 0 0 0 2px rgba(255, 43, 133, 0.12);
 }
 
 .input:disabled {

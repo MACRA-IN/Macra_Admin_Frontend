@@ -10,6 +10,14 @@ import { ConfirmDialog } from '../../../src/components/common/ConfirmDialog';
 import { useToast } from '../../../src/components/common/Toast';
 import { useAuth } from '../../../src/auth/AuthContext';
 import {
+  ChartCard,
+  BklitAreaChart,
+  BklitBarChart,
+  BklitDonutChart,
+  BklitStatCard,
+  BklitTrendBadge,
+} from '../../../src/components/charts';
+import {
   ArrowLeft,
   Store,
   Clock,
@@ -20,6 +28,10 @@ import {
   Truck,
   Users,
   Activity,
+  ShoppingBag,
+  TrendingUp,
+  Zap,
+  Flame,
 } from 'lucide-react';
 
 const TABS = [
@@ -135,21 +147,196 @@ export default function KitchenDetailPage() {
       </div>
 
       {/* Tab Panels */}
-      <div style={{ backgroundColor: 'var(--surface)', padding: '24px', borderRadius: 'var(--radius-lg)', border: '1px solid var(--border)' }}>
-        {/* Tab 1: Overview */}
+      <div style={{ backgroundColor: 'transparent', display: 'flex', flexDirection: 'column', gap: '20px' }}>
+        {/* Tab 1: Overview with Bklit UI Charts */}
         {activeTab === 'Overview' && (
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: '20px' }}>
-            <div style={{ padding: '16px', backgroundColor: 'var(--surface-alt)', borderRadius: '8px' }}>
-              <div style={{ fontSize: '12px', color: 'var(--text-muted)', fontWeight: 600 }}>OPERATING HOURS</div>
-              <div style={{ fontSize: '16px', fontWeight: 600, marginTop: '4px' }}>{kitchen.openedAt} - {kitchen.closesAt}</div>
+          <div style={{ display: 'flex', flexDirection: 'column', gap: '20px' }}>
+            {/* Top Stat Cards with Edge-to-Edge Sparklines */}
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(240px, 1fr))', gap: '16px' }}>
+              <BklitStatCard
+                title="Active Prep Orders"
+                value={`${kitchen.activeOrdersCount || 0} batches`}
+                trend={8.4}
+                periodLabel="In production kitchen"
+                color="var(--chart-1, #FF2B85)"
+                icon={<ShoppingBag size={18} />}
+                sparklineData={[{ val: 8 }, { val: 12 }, { val: 10 }, { val: 15 }, { val: 14 }]}
+              />
+              <BklitStatCard
+                title="Average Prep Time"
+                value="14.8 mins"
+                trend={-5.2}
+                periodLabel="Target SLA: 18.0 mins"
+                color="var(--chart-3, #10B981)"
+                icon={<Clock size={18} />}
+                sparklineData={[{ val: 18 }, { val: 16.5 }, { val: 15.2 }, { val: 14.8 }]}
+              />
+              <BklitStatCard
+                title="Today's Hub Revenue"
+                value="₹81,000"
+                trend={12.6}
+                periodLabel="162 delivered orders"
+                color="var(--chart-2, #3B82F6)"
+                icon={<TrendingUp size={18} />}
+                sparklineData={[{ val: 42 }, { val: 48 }, { val: 62 }, { val: 74 }, { val: 81 }]}
+              />
+              <BklitStatCard
+                title="Operating Capacity"
+                value={`${Math.round(((kitchen.activeOrdersCount || 14) / (kitchen.capacityPerHour || 80)) * 100)}%`}
+                trend={2.1}
+                periodLabel={`Max: ${kitchen.capacityPerHour || 80} orders/hr`}
+                color="var(--chart-4, #F59E0B)"
+                icon={<Zap size={18} />}
+                sparklineData={[{ val: 55 }, { val: 68 }, { val: 74 }, { val: 82 }]}
+              />
             </div>
-            <div style={{ padding: '16px', backgroundColor: 'var(--surface-alt)', borderRadius: '8px' }}>
-              <div style={{ fontSize: '12px', color: 'var(--text-muted)', fontWeight: 600 }}>ACTIVE PREP ORDERS</div>
-              <div style={{ fontSize: '16px', fontWeight: 600, marginTop: '4px', color: 'var(--pink-700)' }}>{kitchen.activeOrdersCount} orders</div>
+
+            {/* Primary Charts Row 1: Hourly Volume & Prep SLA */}
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(460px, 1fr))', gap: '20px' }}>
+              <ChartCard
+                title="Hourly prep volume vs capacity"
+                subtitle="Live order prep throughput compared against maximum hourly kitchen station capacity"
+              >
+                <BklitAreaChart
+                  data={kitchen.analytics?.hourlyVolume || []}
+                  xDataKey="hour"
+                  series={[
+                    { key: 'orders', name: 'Orders Prepared', color: 'var(--chart-1, #FF2B85)' },
+                    { key: 'capacity', name: 'Max Station Capacity', color: 'var(--chart-2, #3B82F6)' },
+                  ]}
+                  valueFormatter={(val, name) => `${val} orders (${name})`}
+                  height={250}
+                />
+              </ChartCard>
+
+              <ChartCard
+                title="Average prep time by shift"
+                subtitle="Kitchen prep duration across operational rush hours against the 18-minute SLA"
+              >
+                <BklitBarChart
+                  data={kitchen.analytics?.prepTimeTrend || []}
+                  xDataKey="slot"
+                  series={[
+                    { key: 'avgPrepMin', name: 'Average Prep Time', color: 'var(--chart-3, #10B981)' },
+                    { key: 'slaLimit', name: 'Maximum SLA Limit', color: '#E5E7EB' },
+                  ]}
+                  valueFormatter={(val) => `${val} mins`}
+                  height={250}
+                  barRadius={[4, 4, 0, 0]}
+                />
+              </ChartCard>
             </div>
-            <div style={{ padding: '16px', backgroundColor: 'var(--surface-alt)', borderRadius: '8px' }}>
-              <div style={{ fontSize: '12px', color: 'var(--text-muted)', fontWeight: 600 }}>CUSTOMER RATING</div>
-              <div style={{ fontSize: '16px', fontWeight: 600, marginTop: '4px', color: '#D97706' }}>★ {kitchen.rating} / 5.0</div>
+
+            {/* Primary Charts Row 2: Category Mix & 7-Day Revenue Velocity */}
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(460px, 1fr))', gap: '20px' }}>
+              <ChartCard
+                title="Recipe category distribution"
+                subtitle="Breakdown of macro meal categories prepared at this facility"
+              >
+                <BklitDonutChart
+                  data={kitchen.analytics?.categoryDistribution || []}
+                  nameKey="name"
+                  valueKey="value"
+                  centerLabel="Categories"
+                  centerValue={kitchen.analytics?.categoryDistribution?.length || 4}
+                  valueFormatter={(val) => `${val}%`}
+                  height={220}
+                  innerRadius={50}
+                  outerRadius={75}
+                />
+              </ChartCard>
+
+              <ChartCard
+                title="7-Day facility revenue velocity"
+                subtitle="Daily gross order value (GOV) fulfilled by this kitchen hub"
+              >
+                <BklitAreaChart
+                  data={kitchen.analytics?.weeklyRevenue || []}
+                  xDataKey="name"
+                  series={[
+                    { key: 'revenue', name: 'Gross Revenue (₹)', color: 'var(--chart-2, #3B82F6)' },
+                  ]}
+                  valueFormatter={(val) => `₹${(val / 100).toLocaleString('en-IN')}`}
+                  yTickFormatter={(val) => `₹${val / 100000}L`}
+                  height={250}
+                />
+              </ChartCard>
+            </div>
+
+            {/* Station Load & Queue Bottlenecks */}
+            <div
+              style={{
+                backgroundColor: 'var(--surface, #FFFFFF)',
+                border: '1px solid var(--border, #E5E7EB)',
+                borderRadius: 'var(--radius-md, 12px)',
+                padding: '20px',
+                boxShadow: 'var(--shadow-sm, 0 1px 2px rgba(0, 0, 0, 0.05))',
+              }}
+            >
+              <div style={{ marginBottom: '16px' }}>
+                <h3 style={{ fontSize: '15px', fontWeight: 600, color: 'var(--text-strong, #111827)' }}>
+                  Production station load & live batch queues
+                </h3>
+                <span style={{ fontSize: '12.5px', color: 'var(--text-muted, #6B7280)' }}>
+                  Active workstation capacity utilization across assembly stations
+                </span>
+              </div>
+
+              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: '16px' }}>
+                {(kitchen.analytics?.stationLoad || []).map((station, sIdx) => {
+                  const isHigh = station.loadPercent > 80;
+                  const barColor = isHigh ? 'var(--chart-1, #FF2B85)' : station.loadPercent > 60 ? 'var(--chart-4, #F59E0B)' : 'var(--chart-3, #10B981)';
+
+                  return (
+                    <div
+                      key={`station-${sIdx}`}
+                      style={{
+                        padding: '14px',
+                        backgroundColor: 'var(--surface-alt, #F9FAFB)',
+                        border: '1px solid var(--border, #E5E7EB)',
+                        borderRadius: '8px',
+                      }}
+                    >
+                      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '8px' }}>
+                        <span style={{ fontWeight: 600, fontSize: '13px', color: 'var(--text-strong, #111827)' }}>
+                          {station.station}
+                        </span>
+                        <span
+                          style={{
+                            fontSize: '11px',
+                            fontWeight: 600,
+                            padding: '2px 6px',
+                            borderRadius: '4px',
+                            backgroundColor: isHigh ? 'rgba(239, 68, 68, 0.1)' : 'rgba(16, 185, 129, 0.1)',
+                            color: isHigh ? '#DC2626' : '#059669',
+                          }}
+                        >
+                          {station.queueCount} in queue
+                        </span>
+                      </div>
+
+                      <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '12px', color: 'var(--text-muted, #6B7280)', marginBottom: '6px' }}>
+                        <span>Utilization</span>
+                        <span style={{ fontWeight: 600, color: 'var(--text-strong, #111827)', fontVariantNumeric: 'tabular-nums' }}>
+                          {station.loadPercent}%
+                        </span>
+                      </div>
+
+                      <div style={{ height: '6px', width: '100%', backgroundColor: '#E5E7EB', borderRadius: '3px', overflow: 'hidden' }}>
+                        <div
+                          style={{
+                            height: '100%',
+                            width: `${station.loadPercent}%`,
+                            backgroundColor: barColor,
+                            borderRadius: '3px',
+                            transition: 'width 0.3s ease',
+                          }}
+                        />
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
             </div>
           </div>
         )}

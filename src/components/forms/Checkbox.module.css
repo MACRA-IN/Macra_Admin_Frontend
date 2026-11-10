@@ -1,0 +1,24 @@
+.container {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2, 8px);
+  cursor: pointer;
+  user-select: none;
+  font-size: var(--font-size-sm, 13px);
+  color: var(--text-strong, #1F1A1D);
+}
+
+.input {
+  width: 18px;
+  height: 18px;
+  border-radius: var(--radius-sm, 4px);
+  border: 1px solid var(--border, #EDE3E8);
+  accent-color: var(--pink-500, #FF2B85);
+  cursor: pointer;
+}
+
+.disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+

@@ -1,0 +1,114 @@
+.mapWrapper {
+  position: relative;
+  width: 100%;
+  height: 480px;
+  border-radius: var(--radius-lg, 16px);
+  overflow: hidden;
+  border: 1px solid var(--border, #EDE3E8);
+  box-shadow: var(--shadow-card, 0 4px 20px rgba(255, 43, 133, 0.06));
+  background-color: #E8EEF5;
+}
+
+.simulatedCanvas {
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(circle at 50% 50%, #F0F4F8 0%, #DDE6EE 100%);
+  overflow: hidden;
+}
+
+.gridLines {
+  position: absolute;
+  inset: 0;
+  background-image: 
+    linear-gradient(rgba(200, 215, 230, 0.3) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(200, 215, 230, 0.3) 1px, transparent 1px);
+  background-size: 40px 40px;
+}
+
+.mapHeaderOverlay {
+  position: absolute;
+  top: 16px;
+  left: 16px;
+  z-index: 10;
+  background: rgba(255, 255, 255, 0.95);
+  backdrop-filter: blur(8px);
+  border: 1px solid var(--border, #EDE3E8);
+  border-radius: var(--radius-md, 12px);
+  padding: 8px 14px;
+  display: flex;
+  align-items: center;
+  gap: var(--space-2, 8px);
+  font-size: var(--font-size-xs, 12px);
+  font-weight: 600;
+  color: var(--text-strong, #1F1A1D);
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.08);
+}
+
+.marker {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  cursor: pointer;
+  transition: transform var(--dur-fast, 120ms);
+  z-index: 5;
+}
+
+.marker:hover {
+  transform: translate(-50%, -50%) scale(1.15);
+  z-index: 20;
+}
+
+.markerPin {
+  width: 32px;
+  height: 32px;
+  border-radius: var(--radius-pill, 999px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #FFFFFF;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.25);
+  border: 2px solid #FFFFFF;
+}
+
+.markerPulse {
+  position: absolute;
+  inset: -4px;
+  border-radius: var(--radius-pill, 999px);
+  animation: pulse 2s infinite;
+  opacity: 0.6;
+}
+
+@keyframes pulse {
+  0% { transform: scale(0.9); opacity: 0.8; }
+  70% { transform: scale(1.6); opacity: 0; }
+  100% { transform: scale(1.6); opacity: 0; }
+}
+
+.legend {
+  position: absolute;
+  bottom: 16px;
+  right: 16px;
+  z-index: 10;
+  background: rgba(255, 255, 255, 0.95);
+  backdrop-filter: blur(8px);
+  border: 1px solid var(--border, #EDE3E8);
+  border-radius: var(--radius-md, 12px);
+  padding: 10px 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  font-size: 11px;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.08);
+}
+
+.legendItem {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.legendColor {
+  width: 10px;
+  height: 10px;
+  border-radius: 2px;
+}
+

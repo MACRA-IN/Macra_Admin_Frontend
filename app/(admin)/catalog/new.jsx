@@ -8,6 +8,7 @@ import { Input } from '../../../src/components/forms/Input';
 import { Select } from '../../../src/components/forms/Select';
 import { Textarea } from '../../../src/components/forms/Textarea';
 import { Switch } from '../../../src/components/forms/Switch';
+import { ImageUploader } from '../../../src/components/forms/ImageUploader';
 import { Modal } from '../../../src/components/common/Modal';
 import { useToast } from '../../../src/components/common/Toast';
 import { useAuth } from '../../../src/auth/AuthContext';
@@ -273,17 +274,19 @@ export default function AddDishPage() {
               2. Photography & Media
             </h2>
             <div style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
+              <ImageUploader
+                label="Main Dish Presentation Photo"
+                value={imageUrl}
+                onChange={(val) => setImageUrl(val)}
+                onRemove={() => setImageUrl('')}
+                hint="Upload high-res photo or enter URL below. PNG, JPG up to 5MB."
+              />
               <Input
-                label="Hero Image URL"
-                placeholder="https://..."
+                label="Or enter Image URL"
+                placeholder="https://images.unsplash.com/..."
                 value={imageUrl}
                 onChange={(e) => setImageUrl(e.target.value)}
               />
-              {imageUrl && (
-                <div style={{ width: '200px', height: '140px', borderRadius: '8px', overflow: 'hidden', border: '1px solid var(--border)' }}>
-                  <img src={imageUrl} alt="Dish Preview" style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
-                </div>
-              )}
             </div>
           </section>
 

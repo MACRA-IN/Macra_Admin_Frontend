@@ -40,24 +40,24 @@ export default function AuditLogsPage() {
   };
 
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: '24px' }}>
+    <div style={{ display: 'flex', flexDirection: 'column', gap: '20px' }}>
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '16px' }}>
         <div>
           <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-            <h1 style={{ fontSize: '24px', fontWeight: 700, color: 'var(--text-strong)' }}>
-              Compliance & Security Audit Trail
+            <h1 style={{ fontSize: '22px', fontWeight: 600, color: 'var(--text-strong, #111827)', letterSpacing: '-0.01em' }}>
+              Audit logs
             </h1>
-            <span style={{ fontSize: '11px', backgroundColor: 'var(--success-bg)', color: 'var(--success)', padding: '2px 8px', borderRadius: '4px', fontWeight: 700 }}>
-              APPEND-ONLY IMMUTABLE
+            <span style={{ fontSize: '11px', backgroundColor: 'var(--surface-alt, #F3F4F6)', color: 'var(--text-muted, #6B7280)', border: '1px solid var(--border, #E5E7EB)', padding: '2px 8px', borderRadius: '4px', fontWeight: 500 }}>
+              Immutable trail
             </span>
           </div>
-          <p style={{ fontSize: '14px', color: 'var(--text-muted)' }}>
-            Chronological, immutable record of all state mutations, order cancellations, and price alterations.
+          <p style={{ fontSize: '13.5px', color: 'var(--text-muted, #6B7280)' }}>
+            Chronological, immutable record of all state mutations, order cancellations, and price alterations
           </p>
         </div>
 
-        <Button variant="outline" leftIcon={<Download size={16} />} onClick={handleExport}>
-          Export Audit Trail (CSV)
+        <Button variant="outline" leftIcon={<Download size={15} />} onClick={handleExport}>
+          Export CSV
         </Button>
       </div>
 
@@ -67,10 +67,11 @@ export default function AuditLogsPage() {
           display: 'flex',
           gap: '12px',
           alignItems: 'center',
-          backgroundColor: 'var(--surface)',
-          padding: '16px',
-          borderRadius: 'var(--radius-lg)',
-          border: '1px solid var(--border)',
+          backgroundColor: 'var(--surface, #FFFFFF)',
+          padding: '14px 16px',
+          borderRadius: 'var(--radius-md, 12px)',
+          border: '1px solid var(--border, #E5E7EB)',
+          boxShadow: 'var(--shadow-sm, 0 1px 2px rgba(0, 0, 0, 0.05))',
           flexWrap: 'wrap',
         }}
       >
@@ -86,26 +87,26 @@ export default function AuditLogsPage() {
         <div style={{ width: '200px' }}>
           <Select value={actionFilter} onChange={(e) => setActionFilter(e.target.value)}>
             <option value="ALL">All Actions</option>
-            <option value="CANCEL_ORDER">CANCEL_ORDER</option>
-            <option value="REASSIGN_RAIDER">REASSIGN_RAIDER</option>
-            <option value="PUBLISH_DISH">PUBLISH_DISH</option>
-            <option value="UPDATE_EXPANSION_STATUS">UPDATE_EXPANSION_STATUS</option>
+            <option value="CANCEL_ORDER">Cancel order</option>
+            <option value="REASSIGN_RAIDER">Reassign raider</option>
+            <option value="PUBLISH_DISH">Publish dish</option>
+            <option value="UPDATE_EXPANSION_STATUS">Update expansion</option>
           </Select>
         </div>
       </div>
 
       {/* Main Audit Table */}
-      <div style={{ backgroundColor: 'var(--surface)', border: '1px solid var(--border)', borderRadius: 'var(--radius-lg)', overflowX: 'auto' }}>
+      <div style={{ backgroundColor: 'var(--surface, #FFFFFF)', border: '1px solid var(--border, #E5E7EB)', borderRadius: 'var(--radius-md, 12px)', overflowX: 'auto', boxShadow: 'var(--shadow-sm, 0 1px 2px rgba(0, 0, 0, 0.05))' }}>
         <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '13px' }}>
           <thead>
-            <tr style={{ borderBottom: '1px solid var(--border)', textAlign: 'left', color: 'var(--text-muted)', fontSize: '12px' }}>
-              <th style={{ padding: '12px 16px' }}>TIMESTAMP (IST)</th>
-              <th style={{ padding: '12px 16px' }}>ACTOR</th>
-              <th style={{ padding: '12px 16px' }}>ROLE</th>
-              <th style={{ padding: '12px 16px' }}>ACTION</th>
-              <th style={{ padding: '12px 16px' }}>ENTITY</th>
-              <th style={{ padding: '12px 16px' }}>REASON</th>
-              <th style={{ padding: '12px 16px', textAlign: 'right' }}>DIFF</th>
+            <tr style={{ borderBottom: '1px solid var(--border, #E5E7EB)', textAlign: 'left', color: 'var(--text-muted, #6B7280)', fontSize: '12px', backgroundColor: 'var(--surface-alt, #F9FAFB)' }}>
+              <th style={{ padding: '12px 16px', fontWeight: 500 }}>Timestamp</th>
+              <th style={{ padding: '12px 16px', fontWeight: 500 }}>Actor</th>
+              <th style={{ padding: '12px 16px', fontWeight: 500 }}>Role</th>
+              <th style={{ padding: '12px 16px', fontWeight: 500 }}>Action</th>
+              <th style={{ padding: '12px 16px', fontWeight: 500 }}>Entity</th>
+              <th style={{ padding: '12px 16px', fontWeight: 500 }}>Reason</th>
+              <th style={{ padding: '12px 16px', textAlign: 'right', fontWeight: 500 }}>Diff</th>
             </tr>
           </thead>
           <tbody>
@@ -114,23 +115,23 @@ export default function AuditLogsPage() {
               return (
                 <React.Fragment key={log.id}>
                   <tr
-                    style={{ borderBottom: '1px solid var(--border)', cursor: 'pointer', backgroundColor: isExpanded ? 'var(--pink-50)' : 'transparent' }}
+                    style={{ borderBottom: '1px solid var(--border, #E5E7EB)', cursor: 'pointer', backgroundColor: isExpanded ? 'var(--surface-alt, #F9FAFB)' : 'transparent' }}
                     onClick={() => setExpandedId(isExpanded ? null : log.id)}
                   >
-                    <td style={{ padding: '12px 16px', color: 'var(--text-muted)' }}>
+                    <td style={{ padding: '12px 16px', color: 'var(--text-muted, #6B7280)', fontVariantNumeric: 'tabular-nums' }}>
                       {formatDate(log.timestamp, 'full')}
                     </td>
-                    <td style={{ padding: '12px 16px', fontWeight: 600 }}>{log.actorName}</td>
+                    <td style={{ padding: '12px 16px', fontWeight: 600, color: 'var(--text-strong, #111827)' }}>{log.actorName}</td>
                     <td style={{ padding: '12px 16px' }}>
-                      <span style={{ fontSize: '11px', fontWeight: 700, color: 'var(--pink-700)' }}>
+                      <span style={{ fontSize: '11.5px', fontWeight: 500, color: 'var(--text-body, #374151)' }}>
                         {log.role}
                       </span>
                     </td>
-                    <td style={{ padding: '12px 16px', fontWeight: 600 }}>{log.action}</td>
-                    <td style={{ padding: '12px 16px', color: 'var(--text-body)' }}>
+                    <td style={{ padding: '12px 16px', fontWeight: 500 }}>{log.action}</td>
+                    <td style={{ padding: '12px 16px', color: 'var(--text-body, #374151)', fontVariantNumeric: 'tabular-nums' }}>
                       {log.entityType} #{log.entityId}
                     </td>
-                    <td style={{ padding: '12px 16px', color: 'var(--text-muted)', maxWidth: '240px' }}>
+                    <td style={{ padding: '12px 16px', color: 'var(--text-muted, #6B7280)', maxWidth: '240px' }}>
                       {log.reason || '-'}
                     </td>
                     <td style={{ padding: '12px 16px', textAlign: 'right' }}>
@@ -142,21 +143,21 @@ export default function AuditLogsPage() {
 
                   {/* Expandable JSON Diff Row */}
                   {isExpanded && (
-                    <tr style={{ backgroundColor: 'var(--surface-alt)', borderBottom: '1px solid var(--border)' }}>
+                    <tr style={{ backgroundColor: 'var(--surface-alt, #F9FAFB)', borderBottom: '1px solid var(--border, #E5E7EB)' }}>
                       <td colSpan={7} style={{ padding: '16px' }}>
                         <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '16px' }}>
-                          <div style={{ backgroundColor: '#FFFFFF', padding: '12px', borderRadius: '6px', border: '1px solid var(--border)' }}>
-                            <div style={{ fontSize: '11px', fontWeight: 700, color: 'var(--danger)', marginBottom: '6px' }}>
-                              BEFORE STATE
+                          <div style={{ backgroundColor: '#FFFFFF', padding: '12px', borderRadius: '6px', border: '1px solid var(--border, #E5E7EB)' }}>
+                            <div style={{ fontSize: '11px', fontWeight: 600, color: 'var(--danger, #DC2626)', marginBottom: '6px' }}>
+                              Before state
                             </div>
                             <pre style={{ fontSize: '11px', overflowX: 'auto', fontFamily: 'monospace' }}>
                               {JSON.stringify(log.beforeState, null, 2) || '(null / creation)'}
                             </pre>
                           </div>
 
-                          <div style={{ backgroundColor: '#FFFFFF', padding: '12px', borderRadius: '6px', border: '1px solid var(--border)' }}>
-                            <div style={{ fontSize: '11px', fontWeight: 700, color: 'var(--success)', marginBottom: '6px' }}>
-                              AFTER STATE
+                          <div style={{ backgroundColor: '#FFFFFF', padding: '12px', borderRadius: '6px', border: '1px solid var(--border, #E5E7EB)' }}>
+                            <div style={{ fontSize: '11px', fontWeight: 600, color: 'var(--success, #059669)', marginBottom: '6px' }}>
+                              After state
                             </div>
                             <pre style={{ fontSize: '11px', overflowX: 'auto', fontFamily: 'monospace' }}>
                               {JSON.stringify(log.afterState, null, 2)}

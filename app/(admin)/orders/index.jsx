@@ -17,7 +17,7 @@ import {
   ORDER_STATUS_LABELS,
   ORDER_STATUS_VARIANTS,
 } from '../../../src/config/orderStatus';
-import { Search, Download, AlertTriangle, Eye, Ban } from 'lucide-react';
+import { Search, Download, AlertTriangle } from 'lucide-react';
 
 export default function OrdersIndexPage() {
   const router = useRouter();
@@ -150,24 +150,26 @@ export default function OrdersIndexPage() {
       key: 'actions',
       label: 'Actions',
       render: (_, row) => (
-        <div style={{ display: 'flex', gap: '8px' }} onClick={(e) => e.stopPropagation()}>
+        <div style={{ display: 'flex', gap: '8px', alignItems: 'center' }} onClick={(e) => e.stopPropagation()}>
           <Button
             size="sm"
-            variant="ghost"
+            variant="outline"
             onClick={() => router.push(`/orders/${row.id}`)}
-            aria-label="View order detail"
           >
-            <Eye size={16} />
+            View
           </Button>
           {row.status !== 'CANCELLED' && row.status !== 'DELIVERED' && (
             <Button
               size="sm"
-              variant="ghost"
+              variant="outline"
               onClick={() => setCancelModalOrder(row)}
-              style={{ color: 'var(--danger)' }}
-              aria-label="Cancel order"
+              style={{
+                color: 'var(--danger, #DC2626)',
+                borderColor: '#FECACA',
+                backgroundColor: 'var(--danger-bg, #FEF2F2)',
+              }}
             >
-              <Ban size={16} />
+              Cancel
             </Button>
           )}
         </div>
@@ -190,18 +192,18 @@ export default function OrdersIndexPage() {
       {/* Top Header */}
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '16px' }}>
         <div>
-          <h1 style={{ fontSize: '24px', fontWeight: 700, color: 'var(--text-strong)' }}>
-            Order Management
+          <h1 style={{ fontSize: '22px', fontWeight: 600, color: 'var(--text-strong, #111827)', letterSpacing: '-0.01em' }}>
+            Order management
           </h1>
-          <p style={{ fontSize: '14px', color: 'var(--text-muted)' }}>
-            Monitor lifecycle transitions, handle escalations, and dispatch delivery partners.
+          <p style={{ fontSize: '13.5px', color: 'var(--text-muted, #6B7280)' }}>
+            Monitor lifecycle transitions, handle escalations, and dispatch delivery partners
           </p>
         </div>
 
         <div style={{ display: 'flex', gap: '12px' }}>
           <Button
             variant="outline"
-            leftIcon={<Download size={16} />}
+            leftIcon={<Download size={15} />}
             onClick={handleExportCsv}
           >
             Export CSV
@@ -215,13 +217,14 @@ export default function OrdersIndexPage() {
           display: 'flex',
           flexDirection: 'column',
           gap: '12px',
-          backgroundColor: 'var(--surface)',
+          backgroundColor: 'var(--surface, #FFFFFF)',
           padding: '16px',
-          borderRadius: 'var(--radius-lg)',
-          border: '1px solid var(--border)',
+          borderRadius: 'var(--radius-lg, 12px)',
+          border: '1px solid var(--border, #E5E7EB)',
+          boxShadow: 'var(--shadow-sm, 0 1px 2px rgba(0, 0, 0, 0.05))',
         }}
       >
-        <div style={{ display: 'flex', gap: '8px', overflowX: 'auto', paddingBottom: '4px' }}>
+        <div style={{ display: 'flex', gap: '6px', overflowX: 'auto', paddingBottom: '2px' }}>
           {filterChips.map((chip) => (
             <button
               key={chip.id}
@@ -232,16 +235,17 @@ export default function OrdersIndexPage() {
                 setPage(1);
               }}
               style={{
-                padding: '6px 14px',
-                borderRadius: 'var(--radius-pill)',
+                padding: '6px 12px',
+                borderRadius: 'var(--radius-sm, 6px)',
                 border: '1px solid',
-                borderColor: statusFilter === chip.id && !isDelayedOnly ? 'var(--pink-500)' : 'var(--border)',
-                backgroundColor: statusFilter === chip.id && !isDelayedOnly ? 'var(--pink-50)' : 'transparent',
-                color: statusFilter === chip.id && !isDelayedOnly ? 'var(--pink-700)' : 'var(--text-body)',
+                borderColor: statusFilter === chip.id && !isDelayedOnly ? 'var(--pink-500, #FF2B85)' : 'var(--border, #E5E7EB)',
+                backgroundColor: statusFilter === chip.id && !isDelayedOnly ? 'var(--pink-50, #FFF1F7)' : 'transparent',
+                color: statusFilter === chip.id && !isDelayedOnly ? 'var(--pink-700, #BA0F5E)' : 'var(--text-body, #374151)',
                 fontWeight: statusFilter === chip.id && !isDelayedOnly ? 600 : 500,
-                fontSize: '13px',
+                fontSize: '12.5px',
                 cursor: 'pointer',
                 whiteSpace: 'nowrap',
+                transition: 'all 0.12s ease',
               }}
             >
               {chip.label}
@@ -257,22 +261,23 @@ export default function OrdersIndexPage() {
               setPage(1);
             }}
             style={{
-              padding: '6px 14px',
-              borderRadius: 'var(--radius-pill)',
+              padding: '6px 12px',
+              borderRadius: 'var(--radius-sm, 6px)',
               border: '1px solid',
-              borderColor: isDelayedOnly ? 'var(--danger)' : '#FECACA',
-              backgroundColor: isDelayedOnly ? 'var(--danger-bg)' : 'transparent',
-              color: 'var(--danger)',
+              borderColor: isDelayedOnly ? 'var(--danger, #DC2626)' : '#FECACA',
+              backgroundColor: isDelayedOnly ? 'var(--danger-bg, #FEF2F2)' : 'transparent',
+              color: 'var(--danger, #DC2626)',
               fontWeight: 600,
-              fontSize: '13px',
+              fontSize: '12.5px',
               cursor: 'pointer',
               display: 'inline-flex',
               alignItems: 'center',
               gap: '6px',
               whiteSpace: 'nowrap',
+              transition: 'all 0.12s ease',
             }}
           >
-            <AlertTriangle size={14} /> Delayed SLA Orders
+            <AlertTriangle size={13} /> Delayed SLA Orders
           </button>
         </div>
 

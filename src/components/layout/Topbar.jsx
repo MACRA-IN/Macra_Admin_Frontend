@@ -39,8 +39,11 @@ export function Topbar({ onToggleMobileSidebar, pageTitle }) {
             onClick={() => setIsSearchOpen(true)}
             aria-label="Global search command palette"
           >
-            <Search size={16} />
-            <span>Search (⌘K)</span>
+            <span className={styles.searchContent}>
+              <Search size={15} />
+              <span>Search...</span>
+            </span>
+            <kbd className={styles.keycap}>⌘K</kbd>
           </button>
         </div>
 
@@ -124,7 +127,7 @@ export function Topbar({ onToggleMobileSidebar, pageTitle }) {
                   {user ? ROLE_LABELS[user.role] : 'Admin'}
                 </span>
               </div>
-              <ChevronDown size={14} color="var(--text-muted)" />
+              <ChevronDown size={14} color="var(--text-muted)" style={{ flexShrink: 0, marginLeft: 4 }} />
             </div>
 
             {isProfileOpen && (
