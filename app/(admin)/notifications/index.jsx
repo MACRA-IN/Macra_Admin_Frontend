@@ -2,19 +2,28 @@ import React, { useState } from 'react';
 import { useRouter } from 'expo-router';
 import { useQuery } from '@tanstack/react-query';
 import { useAuth } from '../../../src/auth/AuthContext';
+import { useNotifications } from '../../../src/context/NotificationContext';
 import { campaignsService } from '../../../src/services';
-import { formatDate } from '../../../src/utils/dates';
 import { Button } from '../../../src/components/common/Button';
 import { StatusBadge } from '../../../src/components/common/StatusBadge';
 import { PageHeader } from '../../../src/components/common/PageHeader';
 import { FilterBar } from '../../../src/components/common/FilterBar';
-import { Bell, Plus, Send, Users, Eye, ArrowRight } from 'lucide-react';
+import { Bell, Plus, Send, Radio, CheckCircle, AlertTriangle, Copy, ShieldCheck } from 'lucide-react';
 
 export default function NotificationsIndexPage() {
   const router = useRouter();
   const { activeCityId } = useAuth();
+  const {
+    permission,
+    fcmToken,
+    requestPermission,
+    sendTestNotification,
+    isRequesting,
+  } = useNotifications();
+
   const [search, setSearch] = useState('');
   const [statusFilter, setStatusFilter] = useState('ALL');
+  const [copiedToken, setCopiedToken] = useState(false);
 
   const { data, isLoading } = useQuery({
     queryKey: ['campaignsList', activeCityId, statusFilter, search],
@@ -23,21 +32,185 @@ export default function NotificationsIndexPage() {
 
   const campaigns = data?.data || [];
 
+  const handleCopyToken = () => {
+    if (!fcmToken) return;
+    navigator.clipboard?.writeText(fcmToken);
+    setCopiedToken(true);
+    setTimeout(() => setCopiedToken(false), 2000);
+  };
+
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: '20px' }}>
       <PageHeader
         title="Notifications & campaigns"
-        subtitle="Author targeted promotional push notifications with real-time lock-screen preview and delivery metrics"
+        subtitle="Manage Firebase Cloud Messaging (FCM) push notification services, live device telemetry, and marketing campaigns"
         actions={
-          <Button
-            variant="primary"
-            leftIcon={<Plus size={15} />}
-            onClick={() => router.push('/notifications/campaign-new')}
-          >
-            Create campaign
-          </Button>
+          <div style={{ display: 'flex', gap: '10px' }}>
+            <Button
+              variant="outline"
+              leftIcon={<Send size={15} />}
+              onClick={() => sendTestNotification('Live Admin Push', 'Instant operational push test from Macra Admin.')}
+            >
+              Test push alert
+            </Button>
+            <Button
+              variant="primary"
+              leftIcon={<Plus size={15} />}
+              onClick={() => router.push('/notifications/campaign-new')}
+            >
+              Create campaign
+            </Button>
+          </div>
         }
       />
+
+      {/* Firebase Service Status Card */}
+      <div
+        style={{
+          backgroundColor: 'var(--surface, #FFFFFF)',
+          border: '1px solid var(--border, #E5E7EB)',
+          borderRadius: 'var(--radius-md, 12px)',
+          padding: '20px',
+          boxShadow: 'var(--shadow-sm, 0 1px 2px rgba(0, 0, 0, 0.05))',
+          display: 'flex',
+          flexDirection: 'column',
+          gap: '16px',
+        }}
+      >
+        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '12px' }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
+            <div
+              style={{
+                width: '38px',
+                height: '38px',
+                borderRadius: '8px',
+                backgroundColor: 'var(--pink-50, #FFF1F7)',
+                border: '1px solid var(--pink-200, #FED7E2)',
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                color: 'var(--pink-600, #E01E5A)',
+              }}
+            >
+              <Radio size={20} />
+            </div>
+            <div>
+              <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                <span style={{ fontSize: '15px', fontWeight: 600, color: 'var(--text-strong, #111827)' }}>
+                  Firebase Cloud Messaging (FCM)
+                </span>
+                <span
+                  style={{
+                    fontSize: '11px',
+                    fontWeight: 600,
+                    padding: '2px 8px',
+                    borderRadius: '12px',
+                    backgroundColor: permission === 'granted' ? '#ECFDF5' : '#FEF3C7',
+                    color: permission === 'granted' ? '#065F46' : '#92400E',
+                    border: `1px solid ${permission === 'granted' ? '#A7F3D0' : '#FDE68A'}`,
+                  }}
+                >
+                  {permission === 'granted' ? 'Connected & Active' : 'Permission Required'}
+                </span>
+              </div>
+              <div style={{ fontSize: '12.5px', color: 'var(--text-muted, #6B7280)' }}>
+                Firebase Project: <strong style={{ color: 'var(--text-strong, #111827)' }}>macra-9e48d</strong> &bull; Service Worker: <code style={{ backgroundColor: 'var(--surface-alt, #F9FAFB)', padding: '2px 4px', borderRadius: '4px' }}>public/firebase-messaging-sw.js</code>
+              </div>
+            </div>
+          </div>
+
+          <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
+            {permission !== 'granted' ? (
+              <Button
+                variant="primary"
+                size="sm"
+                onClick={requestPermission}
+                disabled={isRequesting}
+              >
+                {isRequesting ? 'Requesting...' : 'Enable browser notifications'}
+              </Button>
+            ) : (
+              <Button
+                variant="outline"
+                size="sm"
+                leftIcon={<Send size={14} />}
+                onClick={() => sendTestNotification('Kitchen Delay Alert', 'Chef Order MAC-00892 exceeded prep threshold.')}
+              >
+                Send kitchen alert
+              </Button>
+            )}
+          </div>
+        </div>
+
+        {/* Diagnostic Meta Grid */}
+        <div
+          style={{
+            display: 'grid',
+            gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))',
+            gap: '12px',
+            backgroundColor: 'var(--surface-alt, #F9FAFB)',
+            padding: '12px 16px',
+            borderRadius: '8px',
+            border: '1px solid var(--border, #E5E7EB)',
+            fontSize: '12.5px',
+          }}
+        >
+          <div>
+            <div style={{ color: 'var(--text-muted, #6B7280)', marginBottom: '2px' }}>Browser Permission</div>
+            <div style={{ fontWeight: 600, color: permission === 'granted' ? '#059669' : '#D97706', textTransform: 'capitalize' }}>
+              {permission}
+            </div>
+          </div>
+          <div>
+            <div style={{ color: 'var(--text-muted, #6B7280)', marginBottom: '2px' }}>Messaging Sender ID</div>
+            <div style={{ fontWeight: 600, color: 'var(--text-strong, #111827)', fontVariantNumeric: 'tabular-nums' }}>
+              8080797498
+            </div>
+          </div>
+          <div style={{ gridColumn: 'span 2' }}>
+            <div style={{ color: 'var(--text-muted, #6B7280)', marginBottom: '2px' }}>Active Device Registration Token</div>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+              <code
+                style={{
+                  fontSize: '11px',
+                  color: 'var(--text-strong, #111827)',
+                  backgroundColor: '#FFFFFF',
+                  padding: '3px 8px',
+                  borderRadius: '4px',
+                  border: '1px solid var(--border, #E5E7EB)',
+                  overflow: 'hidden',
+                  textOverflow: 'ellipsis',
+                  whiteSpace: 'nowrap',
+                  maxWidth: '380px',
+                }}
+              >
+                {fcmToken || 'No token registered yet (click Enable browser notifications)'}
+              </code>
+              {fcmToken && (
+                <button
+                  type="button"
+                  onClick={handleCopyToken}
+                  style={{
+                    background: 'none',
+                    border: 'none',
+                    padding: '4px',
+                    color: copiedToken ? '#059669' : 'var(--text-muted, #6B7280)',
+                    cursor: 'pointer',
+                    display: 'flex',
+                    alignItems: 'center',
+                    gap: '4px',
+                    fontSize: '11px',
+                  }}
+                  title="Copy token to clipboard"
+                >
+                  <Copy size={13} />
+                  <span>{copiedToken ? 'Copied!' : 'Copy'}</span>
+                </button>
+              )}
+            </div>
+          </div>
+        </div>
+      </div>
 
       <FilterBar
         searchValue={search}

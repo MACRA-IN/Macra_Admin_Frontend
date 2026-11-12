@@ -1,12 +1,25 @@
 import React, { useState } from 'react';
+import { useRouter } from 'expo-router';
 import styles from './Topbar.module.css';
 import { useAuth } from '../../auth/AuthContext';
+import { useNotifications } from '../../context/NotificationContext';
 import { CITIES, ROLE_LABELS } from '../../config/roles';
 import { CommandPalette } from './CommandPalette';
-import { Menu, Search, Bell, LogOut, ChevronDown } from 'lucide-react';
+import { Menu, Search, Bell, LogOut, ChevronDown, Check, Zap, ExternalLink } from 'lucide-react';
 
 export function Topbar({ onToggleMobileSidebar, pageTitle }) {
+  const router = useRouter();
   const { user, activeCityId, setActiveCityId, logout, inCityScope } = useAuth();
+  const {
+    unreadCount,
+    notifications,
+    permission,
+    requestPermission,
+    sendTestNotification,
+    markAllAsRead,
+    isRequesting,
+  } = useNotifications();
+
   const [isSearchOpen, setIsSearchOpen] = useState(false);
   const [isProfileOpen, setIsProfileOpen] = useState(false);
   const [isNotifOpen, setIsNotifOpen] = useState(false);
@@ -63,16 +76,19 @@ export function Topbar({ onToggleMobileSidebar, pageTitle }) {
             ))}
           </select>
 
-          {/* Notifications Trigger */}
+          {/* Notifications Trigger & Popover */}
           <div style={{ position: 'relative' }}>
             <button
               type="button"
               className={styles.iconButton}
-              onClick={() => setIsNotifOpen(!isNotifOpen)}
+              onClick={() => {
+                setIsNotifOpen(!isNotifOpen);
+                setIsProfileOpen(false);
+              }}
               aria-label="Notifications"
             >
               <Bell size={18} />
-              <span className={styles.unreadDot} />
+              {unreadCount > 0 && <span className={styles.unreadDot} />}
             </button>
 
             {isNotifOpen && (
@@ -81,28 +97,201 @@ export function Topbar({ onToggleMobileSidebar, pageTitle }) {
                   position: 'absolute',
                   right: 0,
                   top: '46px',
-                  width: '320px',
-                  backgroundColor: 'var(--surface)',
-                  borderRadius: 'var(--radius-lg)',
-                  boxShadow: 'var(--shadow-modal)',
-                  border: '1px solid var(--border)',
-                  padding: '16px',
+                  width: '340px',
+                  backgroundColor: 'var(--surface, #FFFFFF)',
+                  borderRadius: 'var(--radius-md, 8px)',
+                  boxShadow: 'var(--shadow-modal, 0 10px 25px -5px rgba(0, 0, 0, 0.1), 0 8px 10px -6px rgba(0, 0, 0, 0.1))',
+                  border: '1px solid var(--border, #E5E7EB)',
+                  padding: '14px',
                   zIndex: 80,
+                  display: 'flex',
+                  flexDirection: 'column',
+                  gap: '10px',
                 }}
               >
-                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '12px' }}>
-                  <span style={{ fontWeight: 600, fontSize: '14px' }}>Notifications (2)</span>
-                  <span style={{ fontSize: '12px', color: 'var(--pink-700)', cursor: 'pointer' }}>Mark all read</span>
+                {/* Header */}
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
+                    <span style={{ fontWeight: 600, fontSize: '13.5px', color: 'var(--text-strong, #111827)' }}>
+                      Notifications
+                    </span>
+                    {unreadCount > 0 && (
+                      <span
+                        style={{
+                          backgroundColor: 'var(--pink-50, #FFF1F7)',
+                          color: 'var(--pink-700, #BA0F5E)',
+                          border: '1px solid var(--pink-200, #FED7E2)',
+                          fontSize: '11px',
+                          fontWeight: 600,
+                          padding: '1px 6px',
+                          borderRadius: '10px',
+                        }}
+                      >
+                        {unreadCount} new
+                      </span>
+                    )}
+                  </div>
+                  {unreadCount > 0 && (
+                    <button
+                      type="button"
+                      onClick={markAllAsRead}
+                      style={{
+                        background: 'none',
+                        border: 'none',
+                        padding: 0,
+                        fontSize: '12px',
+                        color: 'var(--pink-700, #BA0F5E)',
+                        cursor: 'pointer',
+                        fontWeight: 500,
+                      }}
+                    >
+                      Mark all read
+                    </button>
+                  )}
                 </div>
-                <div style={{ display: 'flex', flexDirection: 'column', gap: '8px', fontSize: '13px' }}>
-                  <div style={{ padding: '8px', backgroundColor: 'var(--pink-50)', borderRadius: '6px' }}>
-                    <div style={{ fontWeight: 600, color: 'var(--text-strong)' }}>Order Delayed: MAC-00125</div>
-                    <div style={{ fontSize: '12px', color: 'var(--text-muted)' }}>Preparing exceeded 25 mins SLA</div>
+
+                {/* FCM Permission Status / Enable Push CTA */}
+                {permission !== 'granted' ? (
+                  <div
+                    style={{
+                      padding: '8px 10px',
+                      backgroundColor: 'var(--surface-alt, #F9FAFB)',
+                      border: '1px solid var(--border, #E5E7EB)',
+                      borderRadius: '6px',
+                      display: 'flex',
+                      flexDirection: 'column',
+                      gap: '6px',
+                      fontSize: '12px',
+                    }}
+                  >
+                    <div style={{ color: 'var(--text-muted, #6B7280)' }}>
+                      Enable browser notifications to receive live order delays and kitchen alerts.
+                    </div>
+                    <button
+                      type="button"
+                      onClick={requestPermission}
+                      disabled={isRequesting}
+                      style={{
+                        padding: '5px 10px',
+                        backgroundColor: 'var(--pink-500, #FF2B85)',
+                        color: '#FFFFFF',
+                        border: 'none',
+                        borderRadius: '4px',
+                        fontSize: '11.5px',
+                        fontWeight: 600,
+                        cursor: isRequesting ? 'wait' : 'pointer',
+                        alignSelf: 'flex-start',
+                      }}
+                    >
+                      {isRequesting ? 'Requesting...' : 'Enable push notifications'}
+                    </button>
                   </div>
-                  <div style={{ padding: '8px', backgroundColor: 'var(--surface-alt)', borderRadius: '6px' }}>
-                    <div style={{ fontWeight: 600, color: 'var(--text-strong)' }}>Low Stock Alert: Organic Paneer</div>
-                    <div style={{ fontSize: '12px', color: 'var(--text-muted)' }}>Hitec City Kitchen below 3kg</div>
+                ) : (
+                  <div
+                    style={{
+                      display: 'flex',
+                      alignItems: 'center',
+                      justifyContent: 'space-between',
+                      padding: '6px 10px',
+                      backgroundColor: '#ECFDF5',
+                      border: '1px solid #A7F3D0',
+                      borderRadius: '6px',
+                      fontSize: '11.5px',
+                      color: '#065F46',
+                      fontWeight: 500,
+                    }}
+                  >
+                    <div style={{ display: 'flex', alignItems: 'center', gap: '5px' }}>
+                      <span style={{ width: '6px', height: '6px', borderRadius: '50%', backgroundColor: '#10B981' }} />
+                      <span>Firebase FCM Active</span>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => sendTestNotification()}
+                      style={{
+                        background: 'none',
+                        border: 'none',
+                        padding: 0,
+                        fontSize: '11px',
+                        color: '#047857',
+                        textDecoration: 'underline',
+                        cursor: 'pointer',
+                        fontWeight: 600,
+                      }}
+                    >
+                      Test push
+                    </button>
                   </div>
+                )}
+
+                {/* Notification Items */}
+                <div
+                  style={{
+                    display: 'flex',
+                    flexDirection: 'column',
+                    gap: '6px',
+                    maxHeight: '260px',
+                    overflowY: 'auto',
+                  }}
+                >
+                  {notifications.length === 0 ? (
+                    <div style={{ textAlign: 'center', padding: '16px 0', color: 'var(--text-muted, #6B7280)', fontSize: '12.5px' }}>
+                      No notifications yet
+                    </div>
+                  ) : (
+                    notifications.slice(0, 5).map((item) => (
+                      <div
+                        key={item.id}
+                        style={{
+                          padding: '8px 10px',
+                          backgroundColor: item.read ? 'var(--surface-alt, #F9FAFB)' : 'var(--pink-50, #FFF1F7)',
+                          border: '1px solid',
+                          borderColor: item.read ? 'var(--border, #E5E7EB)' : 'var(--pink-200, #FED7E2)',
+                          borderRadius: '6px',
+                          display: 'flex',
+                          flexDirection: 'column',
+                          gap: '2px',
+                        }}
+                      >
+                        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                          <span style={{ fontWeight: 600, fontSize: '12.5px', color: 'var(--text-strong, #111827)' }}>
+                            {item.title}
+                          </span>
+                          <span style={{ fontSize: '10.5px', color: 'var(--text-muted, #6B7280)' }}>
+                            {new Date(item.timestamp).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
+                          </span>
+                        </div>
+                        <div style={{ fontSize: '11.5px', color: 'var(--text-muted, #6B7280)', lineHeight: '1.3' }}>
+                          {item.body}
+                        </div>
+                      </div>
+                    ))
+                  )}
+                </div>
+
+                {/* Footer Link */}
+                <div style={{ borderTop: '1px solid var(--border, #E5E7EB)', paddingTop: '8px', textAlign: 'center' }}>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setIsNotifOpen(false);
+                      router.push('/notifications');
+                    }}
+                    style={{
+                      background: 'none',
+                      border: 'none',
+                      color: 'var(--pink-700, #BA0F5E)',
+                      fontSize: '12px',
+                      fontWeight: 500,
+                      cursor: 'pointer',
+                      display: 'inline-flex',
+                      alignItems: 'center',
+                      gap: '4px',
+                    }}
+                  >
+                    <span>View all campaigns & alerts</span>
+                    <ExternalLink size={12} />
+                  </button>
                 </div>
               </div>
             )}
@@ -112,7 +301,10 @@ export function Topbar({ onToggleMobileSidebar, pageTitle }) {
           <div style={{ position: 'relative' }}>
             <div
               className={styles.userMenu}
-              onClick={() => setIsProfileOpen(!isProfileOpen)}
+              onClick={() => {
+                setIsProfileOpen(!isProfileOpen);
+                setIsNotifOpen(false);
+              }}
               role="button"
               tabIndex={0}
             >

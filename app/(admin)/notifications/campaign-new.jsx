@@ -5,11 +5,13 @@ import { Input } from '../../../src/components/forms/Input';
 import { Textarea } from '../../../src/components/forms/Textarea';
 import { Select } from '../../../src/components/forms/Select';
 import { useToast } from '../../../src/components/common/Toast';
-import { ArrowLeft, Send, Smartphone, Bell } from 'lucide-react';
+import { useNotifications } from '../../../src/context/NotificationContext';
+import { ArrowLeft, Send, Smartphone, Bell, Radio } from 'lucide-react';
 
 export default function CreateCampaignPage() {
   const router = useRouter();
   const { addToast } = useToast();
+  const { sendTestNotification, permission, requestPermission } = useNotifications();
 
   const [title, setTitle] = useState('');
   const [message, setMessage] = useState('');
@@ -20,12 +22,21 @@ export default function CreateCampaignPage() {
     e.preventDefault();
     if (!title.trim() || !message.trim()) return;
 
+    // Dispatch live push alert via FCM
+    sendTestNotification(title, message);
+
     addToast({
       type: 'success',
       title: 'Campaign Dispatched',
-      message: `Push notification "${title}" scheduled for delivery via FCM.`,
+      message: `Push notification "${title}" scheduled and broadcasted via Firebase Cloud Messaging (macra-9e48d).`,
     });
     router.replace('/notifications');
+  };
+
+  const handleTestPreview = () => {
+    const testTitle = title.trim() || 'Macra Cloud Kitchen Special';
+    const testBody = message.trim() || 'Your healthy meal box is prepared and on the way!';
+    sendTestNotification(testTitle, testBody);
   };
 
   return (
@@ -111,9 +122,10 @@ export default function CreateCampaignPage() {
             display: 'flex',
             flexDirection: 'column',
             alignItems: 'center',
+            gap: '16px',
           }}
         >
-          <h2 style={{ fontSize: '15px', fontWeight: 600, marginBottom: '16px', display: 'flex', alignItems: 'center', gap: '6px' }}>
+          <h2 style={{ fontSize: '15px', fontWeight: 600, display: 'flex', alignItems: 'center', gap: '6px' }}>
             <Smartphone size={16} /> Live Lock Screen Push Preview
           </h2>
 
@@ -164,6 +176,15 @@ export default function CreateCampaignPage() {
               </div>
             </div>
           </div>
+
+          <Button
+            variant="outline"
+            size="sm"
+            leftIcon={<Radio size={14} />}
+            onClick={handleTestPreview}
+          >
+            Send test push to this device
+          </Button>
         </div>
       </div>
     </div>

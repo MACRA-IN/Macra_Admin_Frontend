@@ -3,6 +3,7 @@ import { Slot } from 'expo-router';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { AuthProvider } from '../src/auth/AuthContext';
 import { ToastProvider } from '../src/components/common/Toast';
+import { NotificationProvider } from '../src/context/NotificationContext';
 
 // Stylesheets
 import '../src/styles/tokens.css';
@@ -26,7 +27,9 @@ export default function RootLayout() {
     <QueryClientProvider client={queryClient}>
       <AuthProvider>
         <ToastProvider>
-          <Slot />
+          <NotificationProvider>
+            <Slot />
+          </NotificationProvider>
         </ToastProvider>
       </AuthProvider>
     </QueryClientProvider>
