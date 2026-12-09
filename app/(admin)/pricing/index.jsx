@@ -11,7 +11,8 @@ import { Modal } from '../../../src/components/common/Modal';
 import { PageHeader } from '../../../src/components/common/PageHeader';
 import { FilterBar } from '../../../src/components/common/FilterBar';
 import { useToast } from '../../../src/components/common/Toast';
-import { Tag, Plus, Search, Edit } from 'lucide-react';
+import { Tag, Plus } from 'lucide-react';
+import { StatusBadge } from '../../../src/components/common/StatusBadge';
 
 export default function PricingIndexPage() {
   const router = useRouter();
@@ -21,78 +22,89 @@ export default function PricingIndexPage() {
   const [search, setSearch] = useState('');
   const [isRuleModalOpen, setIsRuleModalOpen] = useState(false);
   const [selectedDishId, setSelectedDishId] = useState('');
-  const [selectedCityId, setSelectedCityId] = useState('hyd-01');
-  const [newPriceRupees, setNewPriceRupees] = useState('349');
+  const [newPriceRupees, setNewPriceRupees] = useState('');
+  const [surgePriceRupees, setSurgePriceRupees] = useState('');
+  const [effectiveFrom, setEffectiveFrom] = useState('');
+  const [effectiveTo, setEffectiveTo] = useState('');
+  const [ruleReason, setRuleReason] = useState('');
 
   const { data: dishesData, isLoading } = useQuery({
     queryKey: ['dishesList'],
     queryFn: () => catalogService.getDishes(),
   });
 
-  const { data: pricingRulesData } = useQuery({
+  const { data: pricingRulesData, isLoading: rulesLoading, isError: rulesError, refetch: refetchRules } = useQuery({
     queryKey: ['pricingRules'],
     queryFn: () => pricingService.getPricingRules(),
   });
 
   const dishes = dishesData?.data || [];
   const rules = pricingRulesData?.data || [];
+  // A live rule overrides the catalogue price at checkout.
+  const livePrice = new Map(rules.filter((r) => r.isLive).map((r) => [r.dishId, r.basePricePaise]));
 
   const addRuleMutation = useMutation({
     mutationFn: (rule) => pricingService.addPricingRule(rule),
     onSuccess: () => {
-      queryClient.invalidateQueries(['pricingRules']);
-      addToast({
-        type: 'success',
-        title: 'Pricing Rule Added',
-        message: 'City-specific pricing rule is now active in the catalog ledger.',
-      });
+      queryClient.invalidateQueries({ queryKey: ['pricingRules'] });
+      addToast({ type: 'success', title: 'Price rule saved', message: 'Customers are charged this price while the rule is live.' });
       setIsRuleModalOpen(false);
     },
+    onError: (err) => addToast({ type: 'error', title: 'Not saved', message: err?.message || 'The price rule could not be saved.' }),
   });
+
+  const ruleStatusMutation = useMutation({
+    mutationFn: ({ id, status }) => pricingService.updatePricingRuleStatus(id, status, status === 'INACTIVE' ? 'Price rule switched off' : 'Price rule switched on'),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: ['pricingRules'] }),
+    onError: (err) => addToast({ type: 'error', title: 'Not updated', message: err?.message || 'Could not change the rule.' }),
+  });
+
+  const openRuleModal = (dish) => {
+    const target = dish || dishes[0];
+    if (!target) return;
+    setSelectedDishId(target.id);
+    setNewPriceRupees(String(Math.round((target.basePrice || 0) / 100)));
+    setSurgePriceRupees('');
+    setEffectiveFrom(new Date().toISOString().slice(0, 10));
+    setEffectiveTo('');
+    setRuleReason('');
+    setIsRuleModalOpen(true);
+  };
 
   const handleCreateRule = (e) => {
     e.preventDefault();
-    const dish = dishes.find((d) => d.id === selectedDishId) || dishes[0];
-    if (!dish) return;
-
+    const price = Math.round(parseFloat(newPriceRupees) * 100);
+    if (!selectedDishId || !(price > 0)) return;
+    const surge = surgePriceRupees ? Math.round(parseFloat(surgePriceRupees) * 100) : null;
     addRuleMutation.mutate({
-      dishId: dish.id,
-      dishName: dish.name,
-      cityId: selectedCityId,
-      cityName: selectedCityId === 'hyd-01' ? 'Hyderabad' : 'Bengaluru',
+      dishId: selectedDishId,
+      basePricePaise: price,
+      surgePricePaise: surge && surge > 0 ? surge : null,
       kitchenId: 'ALL',
-      basePricePaise: Math.round(parseFloat(newPriceRupees) * 100),
-      effectiveFrom: new Date().toISOString().split('T')[0],
-      effectiveTo: '2026-12-31',
+      // Dates are taken as IST midnight.
+      effectiveFrom: effectiveFrom ? `${effectiveFrom}T00:00:00+05:30` : undefined,
+      effectiveTo: effectiveTo ? `${effectiveTo}T00:00:00+05:30` : null,
+      reason: ruleReason || undefined,
     });
   };
 
-  const filteredDishes = dishes.filter((d) =>
-    d.name.toLowerCase().includes(search.toLowerCase())
-  );
+  const filteredDishes = dishes.filter((d) => d.name.toLowerCase().includes(search.toLowerCase()));
+  const th = { padding: '12px 16px', fontWeight: 500 };
+  const td = { padding: '12px 16px', color: 'var(--text-body, #374151)' };
+  const card = { backgroundColor: 'var(--surface, #FFFFFF)', padding: '16px', borderRadius: 'var(--radius-md, 12px)', border: '1px solid var(--border, #E5E7EB)', boxShadow: 'var(--shadow-sm, 0 1px 2px rgba(0, 0, 0, 0.05))' };
+  const headRow = { borderBottom: '1px solid var(--border, #E5E7EB)', textAlign: 'left', color: 'var(--text-muted, #6B7280)', fontSize: '12px', backgroundColor: 'var(--surface-alt, #F9FAFB)' };
 
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: '20px' }}>
       <PageHeader
         title="Pricing & coupons"
-        subtitle="Configure dish base prices, city price differentials, and discount coupon rules"
+        subtitle="Dish prices charged at checkout, time-boxed price rules, and discount coupons"
         actions={
           <div style={{ display: 'flex', gap: '12px', flexWrap: 'wrap' }}>
-            <Button
-              variant="outline"
-              leftIcon={<Plus size={15} />}
-              onClick={() => {
-                if (dishes.length > 0) setSelectedDishId(dishes[0].id);
-                setIsRuleModalOpen(true);
-              }}
-            >
+            <Button variant="outline" leftIcon={<Plus size={15} />} onClick={() => openRuleModal()} disabled={!dishes.length}>
               Add price rule
             </Button>
-            <Button
-              variant="primary"
-              leftIcon={<Tag size={15} />}
-              onClick={() => router.push('/pricing/coupons')}
-            >
+            <Button variant="primary" leftIcon={<Tag size={15} />} onClick={() => router.push('/pricing/coupons')}>
               Coupons & sandbox
             </Button>
           </div>
@@ -102,97 +114,138 @@ export default function PricingIndexPage() {
       <FilterBar
         searchValue={search}
         onSearchChange={setSearch}
-        searchPlaceholder="Search dish price specifications..."
+        searchPlaceholder="Search dishes..."
         totalCount={filteredDishes.length}
       />
 
-      <div style={{ backgroundColor: 'var(--surface, #FFFFFF)', padding: '16px', borderRadius: 'var(--radius-md, 12px)', border: '1px solid var(--border, #E5E7EB)', boxShadow: 'var(--shadow-sm, 0 1px 2px rgba(0, 0, 0, 0.05))' }}>
+      <section style={card} aria-label="Dish prices">
         <div style={{ overflowX: 'auto' }}>
           <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '13.5px' }}>
             <thead>
-              <tr style={{ borderBottom: '1px solid var(--border, #E5E7EB)', textAlign: 'left', color: 'var(--text-muted, #6B7280)', fontSize: '12px', backgroundColor: 'var(--surface-alt, #F9FAFB)' }}>
-                <th style={{ padding: '12px 16px', fontWeight: 500 }}>Dish</th>
-                <th style={{ padding: '12px 16px', fontWeight: 500 }}>Category</th>
-                <th style={{ padding: '12px 16px', fontWeight: 500 }}>Base price</th>
-                <th style={{ padding: '12px 16px', fontWeight: 500 }}>Tax slab</th>
-                <th style={{ padding: '12px 16px', fontWeight: 500 }}>Effective from</th>
-                <th style={{ padding: '12px 16px', textAlign: 'right', fontWeight: 500 }}>Actions</th>
+              <tr style={headRow}>
+                <th style={th}>Dish</th>
+                <th style={th}>Category</th>
+                <th style={th}>Catalogue price</th>
+                <th style={th}>Charged now</th>
+                <th style={{ ...th, textAlign: 'right' }}>Actions</th>
               </tr>
             </thead>
             <tbody>
-              {filteredDishes.map((dish) => (
-                <tr key={dish.id} style={{ borderBottom: '1px solid var(--border, #E5E7EB)' }}>
-                  <td style={{ padding: '12px 16px', fontWeight: 600, color: 'var(--text-strong, #111827)' }}>{dish.name}</td>
-                  <td style={{ padding: '12px 16px', color: 'var(--text-body, #374151)' }}>{dish.categoryName}</td>
-                  <td style={{ padding: '12px 16px', fontWeight: 600, color: 'var(--text-strong, #111827)', fontVariantNumeric: 'tabular-nums' }}>
-                    {formatCurrency(dish.basePrice)}
-                  </td>
-                  <td style={{ padding: '12px 16px', color: 'var(--text-muted, #6B7280)', fontVariantNumeric: 'tabular-nums' }}>{dish.taxRatePercent || 5}% GST</td>
-                  <td style={{ padding: '12px 16px', color: 'var(--text-muted, #6B7280)' }}>
-                    {formatDate(dish.createdAt || new Date(), 'date')}
-                  </td>
-                  <td style={{ padding: '12px 16px', textAlign: 'right' }}>
-                    <Button
-                      size="sm"
-                      variant="outline"
-                      onClick={() => router.push(`/catalog/${dish.id}`)}
-                    >
-                      Edit price
-                    </Button>
-                  </td>
-                </tr>
-              ))}
+              {isLoading ? (
+                <tr><td colSpan={5} style={{ ...td, textAlign: 'center' }}>Loading dishes…</td></tr>
+              ) : filteredDishes.length === 0 ? (
+                <tr><td colSpan={5} style={{ ...td, textAlign: 'center' }}>No dishes found.</td></tr>
+              ) : (
+                filteredDishes.map((dish) => {
+                  const override = livePrice.get(dish.id);
+                  return (
+                    <tr key={dish.id} style={{ borderBottom: '1px solid var(--border, #E5E7EB)' }}>
+                      <td style={{ ...td, fontWeight: 600, color: 'var(--text-strong, #111827)' }}>{dish.name}</td>
+                      <td style={td}>{dish.categoryName}</td>
+                      <td style={{ ...td, fontVariantNumeric: 'tabular-nums' }}>{formatCurrency(dish.basePrice)}</td>
+                      <td style={{ ...td, fontWeight: 600, fontVariantNumeric: 'tabular-nums' }}>
+                        {formatCurrency(override ?? dish.basePrice)}
+                        {override != null ? <span style={{ marginLeft: 6, fontSize: 11, color: 'var(--pink-700)' }}>price rule</span> : null}
+                      </td>
+                      <td style={{ ...td, textAlign: 'right' }}>
+                        <div style={{ display: 'inline-flex', gap: 8 }}>
+                          <Button size="sm" variant="outline" onClick={() => openRuleModal(dish)}>Add rule</Button>
+                          <Button size="sm" variant="ghost" onClick={() => router.push(`/catalog/${dish.id}`)}>Edit dish</Button>
+                        </div>
+                      </td>
+                    </tr>
+                  );
+                })
+              )}
             </tbody>
           </table>
         </div>
-      </div>
+      </section>
 
-      {/* Add City Price Rule Modal */}
-      <Modal
-        isOpen={isRuleModalOpen}
-        onClose={() => setIsRuleModalOpen(false)}
-        title="Add City Specific Pricing Tier"
-      >
+      <section style={card} aria-label="Price rules">
+        <h2 style={{ fontSize: '15px', fontWeight: 600, marginBottom: 12 }}>Price rules</h2>
+        {rulesError ? (
+          <div style={{ display: 'flex', gap: 12, alignItems: 'center' }}>
+            <span style={{ color: 'var(--danger)' }}>Price rules could not be loaded.</span>
+            <Button size="sm" variant="outline" onClick={() => refetchRules()}>Retry</Button>
+          </div>
+        ) : (
+          <div style={{ overflowX: 'auto' }}>
+            <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '13.5px' }}>
+              <thead>
+                <tr style={headRow}>
+                  <th style={th}>Dish</th>
+                  <th style={th}>Price</th>
+                  <th style={th}>Surge price</th>
+                  <th style={th}>From</th>
+                  <th style={th}>Until</th>
+                  <th style={th}>Status</th>
+                  <th style={{ ...th, textAlign: 'right' }}>Actions</th>
+                </tr>
+              </thead>
+              <tbody>
+                {rulesLoading ? (
+                  <tr><td colSpan={7} style={{ ...td, textAlign: 'center' }}>Loading price rules…</td></tr>
+                ) : rules.length === 0 ? (
+                  <tr><td colSpan={7} style={{ ...td, textAlign: 'center' }}>No price rules yet. Dishes are charged their catalogue price.</td></tr>
+                ) : (
+                  rules.map((rule) => (
+                    <tr key={rule.id} style={{ borderBottom: '1px solid var(--border, #E5E7EB)' }}>
+                      <td style={{ ...td, fontWeight: 600 }}>{rule.dishName}</td>
+                      <td style={{ ...td, fontVariantNumeric: 'tabular-nums' }}>{formatCurrency(rule.basePricePaise)}</td>
+                      <td style={{ ...td, fontVariantNumeric: 'tabular-nums' }}>{rule.surgePricePaise ? formatCurrency(rule.surgePricePaise) : '—'}</td>
+                      <td style={td}>{formatDate(rule.effectiveFrom, 'date')}</td>
+                      <td style={td}>{rule.effectiveTo ? formatDate(rule.effectiveTo, 'date') : 'No end date'}</td>
+                      <td style={td}>
+                        <StatusBadge variant={rule.isLive ? 'success' : rule.status === 'ACTIVE' ? 'info' : 'muted'}>
+                          {rule.isLive ? 'Live' : rule.status === 'ACTIVE' ? 'Scheduled / ended' : 'Off'}
+                        </StatusBadge>
+                      </td>
+                      <td style={{ ...td, textAlign: 'right' }}>
+                        <Button
+                          size="sm"
+                          variant="outline"
+                          isLoading={ruleStatusMutation.isPending && ruleStatusMutation.variables?.id === rule.id}
+                          onClick={() => ruleStatusMutation.mutate({ id: rule.id, status: rule.status === 'ACTIVE' ? 'INACTIVE' : 'ACTIVE' })}
+                        >
+                          {rule.status === 'ACTIVE' ? 'Switch off' : 'Switch on'}
+                        </Button>
+                      </td>
+                    </tr>
+                  ))
+                )}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </section>
+
+      <Modal isOpen={isRuleModalOpen} onClose={() => setIsRuleModalOpen(false)} title="Add price rule">
         <form onSubmit={handleCreateRule} style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
-          <Select
-            label="Select Dish"
-            value={selectedDishId}
-            onChange={(e) => setSelectedDishId(e.target.value)}
-            required
-          >
+          <Select label="Dish" value={selectedDishId} onChange={(e) => setSelectedDishId(e.target.value)} required>
             {dishes.map((d) => (
               <option key={d.id} value={d.id}>
-                {d.name} (Base: {formatCurrency(d.basePrice)})
+                {d.name} (catalogue {formatCurrency(d.basePrice)})
               </option>
             ))}
           </Select>
-
-          <Select
-            label="Operating City"
-            value={selectedCityId}
-            onChange={(e) => setSelectedCityId(e.target.value)}
-            required
-          >
-            <option value="hyd-01">Hyderabad (HYD)</option>
-            <option value="blr-01">Bengaluru (BLR)</option>
-          </Select>
-
+          <Input label="Price (₹)" type="number" min="1" step="1" value={newPriceRupees} onChange={(e) => setNewPriceRupees(e.target.value)} required />
           <Input
-            label="Tier Price (₹ INR)"
+            label="Surge price (₹, optional — used only while surge pricing is on in Settings)"
             type="number"
+            min="1"
             step="1"
-            value={newPriceRupees}
-            onChange={(e) => setNewPriceRupees(e.target.value)}
-            required
+            value={surgePriceRupees}
+            onChange={(e) => setSurgePriceRupees(e.target.value)}
           />
-
+          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12 }}>
+            <Input label="Starts on" type="date" value={effectiveFrom} onChange={(e) => setEffectiveFrom(e.target.value)} required />
+            <Input label="Ends on (optional)" type="date" value={effectiveTo} onChange={(e) => setEffectiveTo(e.target.value)} />
+          </div>
+          <Input label="Reason (for the audit log)" value={ruleReason} onChange={(e) => setRuleReason(e.target.value)} placeholder="e.g. Weekend offer" />
           <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '12px', marginTop: '12px' }}>
-            <Button variant="ghost" onClick={() => setIsRuleModalOpen(false)}>
-              Cancel
-            </Button>
-            <Button variant="primary" type="submit" isLoading={addRuleMutation.isPending}>
-              Save Pricing Rule
-            </Button>
+            <Button variant="ghost" type="button" onClick={() => setIsRuleModalOpen(false)}>Cancel</Button>
+            <Button variant="primary" type="submit" isLoading={addRuleMutation.isPending}>Save price rule</Button>
           </div>
         </form>
       </Modal>

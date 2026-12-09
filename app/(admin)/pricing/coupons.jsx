@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { useRouter } from 'expo-router';
-import { mockCoupons } from '../../../src/services/mock/mockStore';
+import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
+import { pricingService } from '../../../src/services';
 import { formatCurrency } from '../../../src/utils/format';
 import { formatDate } from '../../../src/utils/dates';
 import { Button } from '../../../src/components/common/Button';
@@ -13,85 +14,56 @@ import { ArrowLeft, Plus, Play, CheckCircle2, XCircle, Tag } from 'lucide-react'
 
 export default function CouponsPage() {
   const router = useRouter();
+  const queryClient = useQueryClient();
   const { addToast } = useToast();
-  const [coupons, setCoupons] = useState(mockCoupons);
 
-  // Sandbox State
-  const [sandboxCode, setSandboxCode] = useState('MACRAFIRST');
+  const { data: couponsData, isLoading, isError, refetch } = useQuery({
+    queryKey: ['coupons'],
+    queryFn: () => pricingService.getCoupons(),
+  });
+  const coupons = couponsData?.data || [];
+
+  // Sandbox state: runs the server's real coupon rules against a sample basket.
+  const [sandboxCode, setSandboxCode] = useState('');
   const [sampleCartRupees, setSampleCartRupees] = useState('450');
   const [userPriorOrders, setUserPriorOrders] = useState('0');
   const [testResult, setTestResult] = useState(null);
+  const [testing, setTesting] = useState(false);
+  const selectedCode = sandboxCode || coupons[0]?.code || '';
 
-  const toggleCouponActive = (id, active) => {
-    setCoupons(
-      coupons.map((c) => (c.id === id ? { ...c, isActive: active } : c))
-    );
-    addToast({
-      type: 'info',
-      title: 'Coupon Updated',
-      message: `Coupon status changed to ${active ? 'Active' : 'Inactive'}.`,
-    });
-  };
+  const statusMutation = useMutation({
+    mutationFn: ({ id, active }) => pricingService.updateCouponStatus(id, active, active ? 'Coupon switched on' : 'Coupon switched off'),
+    onSuccess: (_res, { active }) => {
+      queryClient.invalidateQueries({ queryKey: ['coupons'] });
+      addToast({ type: 'info', title: 'Coupon updated', message: `Coupon is now ${active ? 'active' : 'inactive'}.` });
+    },
+    onError: (err) => addToast({ type: 'error', title: 'Not updated', message: err?.message || 'Could not change the coupon.' }),
+  });
 
-  const handleRunSandbox = () => {
-    const coupon = coupons.find((c) => c.code === sandboxCode);
-    if (!coupon) {
-      setTestResult({
-        isValid: false,
-        reason: 'Coupon code not found or expired.',
-      });
-      return;
-    }
+  const toggleCouponActive = (id, active) => statusMutation.mutate({ id, active });
 
-    if (!coupon.isActive) {
-      setTestResult({
-        isValid: false,
-        reason: 'Coupon is currently inactive.',
-      });
-      return;
-    }
-
+  const handleRunSandbox = async () => {
+    if (!selectedCode) return;
     const cartPaise = Math.round(parseFloat(sampleCartRupees || '0') * 100);
-    const priorOrders = parseInt(userPriorOrders || '0');
-
-    // Rule 1: First order only for MACRAFIRST
-    if (coupon.code === 'MACRAFIRST' && priorOrders > 0) {
-      setTestResult({
-        isValid: false,
-        reason: 'MACRAFIRST is strictly valid on first order only.',
+    setTesting(true);
+    try {
+      const result = await pricingService.validateCoupon({
+        code: selectedCode,
+        cartTotalPaise: cartPaise,
+        priorOrders: parseInt(userPriorOrders || '0', 10),
       });
-      return;
-    }
-
-    // Rule 2: Minimum order value
-    if (cartPaise < coupon.minOrderPaise) {
       setTestResult({
-        isValid: false,
-        reason: `Cart total (${formatCurrency(cartPaise)}) is below minimum required order (${formatCurrency(coupon.minOrderPaise)}).`,
+        isValid: Boolean(result?.valid),
+        cartPaise,
+        discountPaise: result?.discountPaise || 0,
+        finalPayablePaise: cartPaise - (result?.discountPaise || 0),
+        reason: result?.message || (result?.valid ? 'Coupon applies.' : 'Coupon does not apply.'),
       });
-      return;
+    } catch (err) {
+      setTestResult({ isValid: false, reason: err?.message || 'The coupon could not be tested.' });
+    } finally {
+      setTesting(false);
     }
-
-    // Calculate discount
-    let discountPaise = 0;
-    if (coupon.type === 'PERCENTAGE') {
-      discountPaise = Math.round((cartPaise * coupon.value) / 100);
-      if (coupon.maxDiscountPaise) {
-        discountPaise = Math.min(discountPaise, coupon.maxDiscountPaise);
-      }
-    } else if (coupon.type === 'FLAT_AMOUNT') {
-      discountPaise = Math.min(coupon.value, cartPaise);
-    }
-
-    const finalPayablePaise = cartPaise - discountPaise;
-
-    setTestResult({
-      isValid: true,
-      cartPaise,
-      discountPaise,
-      finalPayablePaise,
-      reason: 'All discount rules successfully passed.',
-    });
   };
 
   return (
@@ -139,7 +111,15 @@ export default function CouponsPage() {
               </tr>
             </thead>
             <tbody>
-              {coupons.map((coupon) => (
+              {isLoading ? (
+                <tr><td colSpan={5} style={{ padding: '14px', textAlign: 'center' }}>Loading coupons…</td></tr>
+              ) : isError ? (
+                <tr><td colSpan={5} style={{ padding: '14px', textAlign: 'center' }}>
+                  Coupons could not be loaded. <Button size="sm" variant="outline" onClick={() => refetch()}>Retry</Button>
+                </td></tr>
+              ) : coupons.length === 0 ? (
+                <tr><td colSpan={5} style={{ padding: '14px', textAlign: 'center', color: 'var(--text-muted)' }}>No coupons yet. Create one to offer a discount at checkout.</td></tr>
+              ) : coupons.map((coupon) => (
                 <tr key={coupon.id} style={{ borderBottom: '1px solid var(--border)' }}>
                   <td style={{ padding: '12px 14px' }}>
                     <div style={{ fontWeight: 700, color: 'var(--pink-700)', display: 'flex', alignItems: 'center', gap: '6px' }}>
@@ -148,13 +128,20 @@ export default function CouponsPage() {
                   </td>
                   <td style={{ padding: '12px 14px' }}>
                     {coupon.type === 'PERCENTAGE'
-                      ? `${coupon.value}% (Max ${formatCurrency(coupon.maxDiscountPaise)})`
-                      : formatCurrency(coupon.value)}
+                      ? `${coupon.value}%${coupon.maxDiscountPaise ? ` (max ${formatCurrency(coupon.maxDiscountPaise)})` : ''}`
+                      : coupon.type === 'FREE_DELIVERY'
+                        ? 'Free delivery'
+                        : formatCurrency(coupon.value)}
+                    {coupon.firstOrderOnly ? <div style={{ fontSize: 11, color: 'var(--text-muted)' }}>First order only</div> : null}
+                    {coupon.expiresAt ? <div style={{ fontSize: 11, color: 'var(--text-muted)' }}>Until {formatDate(coupon.expiresAt, 'date')}</div> : null}
                   </td>
                   <td style={{ padding: '12px 14px' }}>{formatCurrency(coupon.minOrderPaise)}</td>
-                  <td style={{ padding: '12px 14px', color: 'var(--text-muted)' }}>{coupon.totalUsageCount} orders</td>
+                  <td style={{ padding: '12px 14px', color: 'var(--text-muted)' }}>
+                    {coupon.totalUsageCount}{coupon.totalUsageLimit ? ` / ${coupon.totalUsageLimit}` : ''} orders
+                  </td>
                   <td style={{ padding: '12px 14px' }}>
                     <Switch
+                      disabled={statusMutation.isPending}
                       checked={coupon.isActive}
                       onChange={(checked) => toggleCouponActive(coupon.id, checked)}
                     />
@@ -182,13 +169,13 @@ export default function CouponsPage() {
               <Play size={18} color="var(--pink-500)" /> Coupon Rule Validation Sandbox
             </h2>
             <p style={{ fontSize: '13px', color: 'var(--text-muted)', marginTop: '4px' }}>
-              Simulate backend calculation against test shopping carts before releasing campaigns.
+              Runs the same coupon rules checkout uses against a sample basket. Usage limits are counted from real orders.
             </p>
           </div>
 
           <Select
             label="Select Coupon to Test"
-            value={sandboxCode}
+            value={selectedCode}
             onChange={(e) => setSandboxCode(e.target.value)}
           >
             {coupons.map((c) => (
@@ -214,6 +201,8 @@ export default function CouponsPage() {
             variant="primary"
             leftIcon={<Play size={14} />}
             onClick={handleRunSandbox}
+            isLoading={testing}
+            disabled={!selectedCode}
           >
             Evaluate Discount Engine
           </Button>

@@ -1,283 +1,197 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { settingsService } from '../../../src/services';
 import { Button } from '../../../src/components/common/Button';
 import { Input } from '../../../src/components/forms/Input';
-import { Select } from '../../../src/components/forms/Select';
 import { Switch } from '../../../src/components/forms/Switch';
 import { PageHeader } from '../../../src/components/common/PageHeader';
 import { FormSection } from '../../../src/components/forms/FormSection';
 import { useToast } from '../../../src/components/common/Toast';
-import { Settings, Save, Shield, Database, Sliders, Bell, Truck, Receipt } from 'lucide-react';
+import { Save } from 'lucide-react';
 
+/** Tab -> settings section on the server (PATCH /settings/:section). Every value here is applied by the backend. */
 const TABS = [
-  'General',
-  'Operations & Orders',
-  'Taxes & Delivery',
-  'Notifications',
-  'Developer Simulator',
+  { label: 'General', section: 'general' },
+  { label: 'Operations', section: 'operational' },
+  { label: 'Taxes & Delivery', section: 'finance' },
+  { label: 'Notifications', section: 'notifications' },
 ];
+
+const rupees = (paise) => (paise == null ? '' : String(paise / 100));
+const paise = (value) => Math.round(parseFloat(value || '0') * 100);
+
+function toForm(settings) {
+  return {
+    general: { ...settings.general },
+    operational: {
+      orderDelayAlertMinutes: String(settings.operational.orderDelayAlertMinutes),
+      staleGpsThresholdSeconds: String(settings.operational.staleGpsThresholdSeconds),
+      surgePricingEnabled: Boolean(settings.operational.surgePricingEnabled),
+    },
+    finance: {
+      defaultGstPercentage: String(settings.finance.defaultGstPercentage),
+      baseDeliveryFee: rupees(settings.finance.baseDeliveryFeePaise),
+      freeDeliveryThreshold: rupees(settings.finance.freeDeliveryThresholdPaise),
+      packagingFee: rupees(settings.finance.packagingFeePaise),
+    },
+    notifications: { pushNotificationsEnabled: Boolean(settings.notifications.pushNotificationsEnabled) },
+  };
+}
+
+function toPayload(section, form) {
+  const f = form[section];
+  if (section === 'operational') {
+    return {
+      orderDelayAlertMinutes: parseInt(f.orderDelayAlertMinutes, 10),
+      staleGpsThresholdSeconds: parseInt(f.staleGpsThresholdSeconds, 10),
+      surgePricingEnabled: f.surgePricingEnabled,
+    };
+  }
+  if (section === 'finance') {
+    return {
+      defaultGstPercentage: parseFloat(f.defaultGstPercentage),
+      baseDeliveryFeePaise: paise(f.baseDeliveryFee),
+      freeDeliveryThresholdPaise: paise(f.freeDeliveryThreshold),
+      packagingFeePaise: paise(f.packagingFee),
+    };
+  }
+  return { ...f };
+}
 
 export default function SettingsPage() {
   const queryClient = useQueryClient();
   const { addToast } = useToast();
-  const [activeTab, setActiveTab] = useState('General');
+  const [activeTab, setActiveTab] = useState(TABS[0]);
+  const [form, setForm] = useState(null);
 
-  const { data: settingsData, isLoading } = useQuery({
+  const { data: settingsData, isLoading, isError, refetch } = useQuery({
     queryKey: ['ecosystemSettings'],
     queryFn: () => settingsService.getSettings(),
   });
 
-  const settings = settingsData?.data;
+  useEffect(() => {
+    if (settingsData?.data) setForm(toForm(settingsData.data));
+  }, [settingsData]);
 
-  // General Form State
-  const [businessName, setBusinessName] = useState('Macra Cloud Kitchens Inc.');
-  const [contactEmail, setContactEmail] = useState('operations@macra.internal');
-  const [contactPhone, setContactPhone] = useState('+91 40 4567 8900');
-  const [address, setAddress] = useState('Plot 42, Hitec City Phase 2, Hyderabad 500081, India');
+  const set = (section, key) => (value) =>
+    setForm((prev) => ({ ...prev, [section]: { ...prev[section], [key]: value?.target ? value.target.value : value } }));
 
-  // Operational Thresholds State
-  const [orderDelayMinutes, setOrderDelayMinutes] = useState('35');
-  const [maxOrdersPerRaider, setMaxOrdersPerRaider] = useState('2');
-  const [staleGpsSeconds, setStaleGpsSeconds] = useState('60');
-  const [autoDispatch, setAutoDispatch] = useState(true);
-
-  // Tax & Delivery State
-  const [gstPercent, setGstPercent] = useState('5');
-  const [baseDeliveryFee, setBaseDeliveryFee] = useState('40');
-  const [freeDeliveryThreshold, setFreeDeliveryThreshold] = useState('399');
-
-  // Simulator Controls
-  const [mockLatency, setMockLatency] = useState('200');
-
-  const updateSettingsMutation = useMutation({
-    mutationFn: (data) => settingsService.updateSettings('general', data),
+  const saveMutation = useMutation({
+    mutationFn: (section) => settingsService.updateSettings(section, toPayload(section, form)),
+    onError: (err) => addToast({ type: 'error', title: 'Not saved', message: err?.message || 'Settings could not be saved.' }),
     onSuccess: () => {
-      queryClient.invalidateQueries(['ecosystemSettings']);
-      addToast({
-        type: 'success',
-        title: 'Settings Saved',
-        message: 'System configuration parameters updated successfully.',
-      });
+      queryClient.invalidateQueries({ queryKey: ['ecosystemSettings'] });
+      addToast({ type: 'success', title: 'Settings saved', message: `${activeTab.label} settings are live.` });
     },
   });
 
-  const handleSave = () => {
-    updateSettingsMutation.mutate({
-      businessName,
-      contactEmail,
-      contactPhone,
-      address,
-    });
-  };
+  if (isError) {
+    return (
+      <div style={{ padding: 32, display: 'flex', gap: 12, alignItems: 'center' }}>
+        <span>Settings could not be loaded.</span>
+        <Button variant="outline" onClick={() => refetch()}>Retry</Button>
+      </div>
+    );
+  }
+  if (isLoading || !form) {
+    return <div style={{ padding: 32, textAlign: 'center' }}>Loading settings…</div>;
+  }
+
+  const g = form.general;
+  const o = form.operational;
+  const f = form.finance;
+  const n = form.notifications;
 
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: '20px', maxWidth: '1000px' }}>
       <PageHeader
         title="Settings"
-        subtitle="Configure operational thresholds, tax slabs, delivery fees, notifications, and simulator parameters"
+        subtitle="Business details, operational thresholds, checkout fees and notification switches"
         actions={
-          <Button
-            variant="primary"
-            leftIcon={<Save size={15} />}
-            onClick={handleSave}
-            isLoading={updateSettingsMutation.isPending}
-          >
-            Save settings
+          <Button variant="primary" leftIcon={<Save size={15} />} onClick={() => saveMutation.mutate(activeTab.section)} isLoading={saveMutation.isPending}>
+            Save {activeTab.label.toLowerCase()}
           </Button>
         }
       />
 
-      {/* Settings Navigation Tabs */}
-      <div style={{ borderBottom: '1px solid var(--border, #E5E7EB)', display: 'flex', gap: '8px', overflowX: 'auto', paddingBottom: '4px' }}>
+      <div role="tablist" style={{ borderBottom: '1px solid var(--border, #E5E7EB)', display: 'flex', gap: '8px', overflowX: 'auto', paddingBottom: '4px' }}>
         {TABS.map((tab) => (
           <button
-            key={tab}
+            key={tab.section}
             type="button"
+            role="tab"
+            aria-selected={activeTab.section === tab.section}
             onClick={() => setActiveTab(tab)}
             style={{
               padding: '8px 16px',
               border: 'none',
-              borderBottom: activeTab === tab ? '2px solid var(--pink-500, #FF2B85)' : '2px solid transparent',
+              borderBottom: activeTab.section === tab.section ? '2px solid var(--pink-500, #FF2B85)' : '2px solid transparent',
               backgroundColor: 'transparent',
-              color: activeTab === tab ? 'var(--pink-700, #BA0F5E)' : 'var(--text-muted, #6B7280)',
-              fontWeight: activeTab === tab ? 600 : 500,
+              color: activeTab.section === tab.section ? 'var(--pink-700, #BA0F5E)' : 'var(--text-muted, #6B7280)',
+              fontWeight: activeTab.section === tab.section ? 600 : 500,
               fontSize: '13px',
               cursor: 'pointer',
               whiteSpace: 'nowrap',
-              transition: 'all var(--dur-fast, 120ms)',
             }}
           >
-            {tab}
+            {tab.label}
           </button>
         ))}
       </div>
 
-      {/* Tab 1: General Business Settings */}
-      {activeTab === 'General' && (
-        <FormSection
-          title="General Business Details"
-          description="Legal entity name, contact information, and operating headquarters address."
-        >
-          <Input
-            label="Business Entity Name"
-            value={businessName}
-            onChange={(e) => setBusinessName(e.target.value)}
-            required
+      {activeTab.section === 'general' && (
+        <FormSection title="Business details" description="Name and contact details of the business.">
+          <Input label="Business name" value={g.businessName} onChange={set('general', 'businessName')} required />
+          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '16px' }}>
+            <Input label="Contact email" type="email" value={g.contactEmail} onChange={set('general', 'contactEmail')} />
+            <Input label="Support phone" value={g.contactPhone} onChange={set('general', 'contactPhone')} />
+          </div>
+          <Input label="Address" value={g.address} onChange={set('general', 'address')} />
+        </FormSection>
+      )}
+
+      {activeTab.section === 'operational' && (
+        <FormSection title="Operational thresholds" description="Used by the admin console's order and rider views, and by checkout.">
+          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '16px' }}>
+            <Input
+              label="Order delay alert (minutes)"
+              type="number"
+              min="5"
+              value={o.orderDelayAlertMinutes}
+              onChange={set('operational', 'orderDelayAlertMinutes')}
+              hint="Undelivered orders older than this are flagged as delayed on the dashboard and order list."
+            />
+            <Input
+              label="Stale rider GPS (seconds)"
+              type="number"
+              min="10"
+              value={o.staleGpsThresholdSeconds}
+              onChange={set('operational', 'staleGpsThresholdSeconds')}
+              hint="Riders with no location update for this long are shown as stale."
+            />
+          </div>
+          <Switch
+            label="Surge pricing on (dishes with a surge price in an active price rule are charged that price)"
+            checked={o.surgePricingEnabled}
+            onChange={set('operational', 'surgePricingEnabled')}
           />
-          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '16px' }}>
-            <Input
-              label="Official Contact Email"
-              type="email"
-              value={contactEmail}
-              onChange={(e) => setContactEmail(e.target.value)}
-              required
-            />
-            <Input
-              label="Support Phone"
-              value={contactPhone}
-              onChange={(e) => setContactPhone(e.target.value)}
-              required
-            />
-          </div>
-          <Input
-            label="Headquarters Address"
-            value={address}
-            onChange={(e) => setAddress(e.target.value)}
-          />
         </FormSection>
       )}
 
-      {/* Tab 2: Operations & Orders */}
-      {activeTab === 'Operations & Orders' && (
-        <FormSection
-          title="Operational SLA & Dispatch Controls"
-          description="Configure delay alerts, raider workload ceilings, and automated dispatch triggers."
-        >
+      {activeTab.section === 'finance' && (
+        <FormSection title="Taxes and delivery fees" description="Charged at cart and checkout for every new order. Existing orders keep the fees they were placed with.">
           <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '16px' }}>
-            <Input
-              label="Order Delay Threshold (Minutes)"
-              type="number"
-              value={orderDelayMinutes}
-              onChange={(e) => setOrderDelayMinutes(e.target.value)}
-              hint="Orders pending past this duration trigger an operational alert banner."
-            />
-            <Input
-              label="Max Active Orders Per Raider"
-              type="number"
-              value={maxOrdersPerRaider}
-              onChange={(e) => setMaxOrdersPerRaider(e.target.value)}
-              hint="Ceiling for concurrent orders a delivery partner may carry."
-            />
-          </div>
-          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '16px' }}>
-            <Input
-              label="Stale GPS Telemetry Warning (Seconds)"
-              type="number"
-              value={staleGpsSeconds}
-              onChange={(e) => setStaleGpsSeconds(e.target.value)}
-              hint="Flag partner as stale if no telemetry packet received in this interval."
-            />
-            <div style={{ display: 'flex', flexDirection: 'column', gap: '8px', paddingTop: '4px' }}>
-              <span style={{ fontSize: '13px', fontWeight: 500 }}>Auto-Dispatch Algorithm</span>
-              <Switch
-                label="Enable automated composite score assignment suggestions"
-                checked={autoDispatch}
-                onChange={setAutoDispatch}
-              />
-            </div>
+            <Input label="GST (%)" type="number" min="0" max="28" step="0.5" value={f.defaultGstPercentage} onChange={set('finance', 'defaultGstPercentage')} hint="Charged on the item subtotal." />
+            <Input label="Packaging fee (₹)" type="number" min="0" value={f.packagingFee} onChange={set('finance', 'packagingFee')} />
+            <Input label="Delivery fee (₹)" type="number" min="0" value={f.baseDeliveryFee} onChange={set('finance', 'baseDeliveryFee')} />
+            <Input label="Free delivery from (₹)" type="number" min="0" value={f.freeDeliveryThreshold} onChange={set('finance', 'freeDeliveryThreshold')} hint="Orders with an item subtotal at or above this pay no delivery fee." />
           </div>
         </FormSection>
       )}
 
-      {/* Tab 3: Taxes & Delivery */}
-      {activeTab === 'Taxes & Delivery' && (
-        <FormSection
-          title="Taxes, Fees & Pricing Slabs"
-          description="Set default GST percentages, delivery base fee, and free delivery thresholds."
-        >
-          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: '16px' }}>
-            <Input
-              label="GST Tax Percentage (%)"
-              type="number"
-              value={gstPercent}
-              onChange={(e) => setGstPercent(e.target.value)}
-              hint="Default food tax slab applied at edge."
-            />
-            <Input
-              label="Base Delivery Fee (₹ INR)"
-              type="number"
-              value={baseDeliveryFee}
-              onChange={(e) => setBaseDeliveryFee(e.target.value)}
-              hint="Standard delivery charge below threshold."
-            />
-            <Input
-              label="Free Delivery Order Minimum (₹)"
-              type="number"
-              value={freeDeliveryThreshold}
-              onChange={(e) => setFreeDeliveryThreshold(e.target.value)}
-              hint="Orders above this amount enjoy ₹0 delivery."
-            />
-          </div>
-        </FormSection>
-      )}
-
-      {/* Tab 4: Notifications */}
-      {activeTab === 'Notifications' && (
-        <FormSection
-          title="Customer & Kitchen Alert Preferences"
-          description="Manage automated push notifications, customer order SMS, and kitchen buzzers."
-        >
-          <div style={{ display: 'flex', flexDirection: 'column', gap: '14px' }}>
-            <Switch
-              label="Send customer SMS updates on order dispatch"
-              checked={true}
-              onChange={() => {}}
-            />
-            <Switch
-              label="Trigger audible alarm in cloud kitchens when order SLA exceeds 30 minutes"
-              checked={true}
-              onChange={() => {}}
-            />
-            <Switch
-              label="Broadcast high-priority alerts to Supervisors when low stock threshold breached"
-              checked={true}
-              onChange={() => {}}
-            />
-          </div>
-        </FormSection>
-      )}
-
-      {/* Tab 5: Developer Simulator */}
-      {activeTab === 'Developer Simulator' && (
-        <FormSection
-          title="Stage A Mock Telemetry Simulator"
-          description="Adjust local in-browser simulation speed, simulate order surges, and inspect state."
-        >
-          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '16px' }}>
-            <Input
-              label="Mock Network Latency (ms)"
-              type="number"
-              value={mockLatency}
-              onChange={(e) => setMockLatency(e.target.value)}
-              hint="Simulates realistic asynchronous request timing."
-            />
-            <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
-              <span style={{ fontSize: '13px', fontWeight: 500 }}>Simulate Event Bursts</span>
-              <Button
-                variant="outline"
-                onClick={() => {
-                  addToast({
-                    type: 'info',
-                    title: 'Order Burst Simulated',
-                    message: 'Simulated 5 new incoming customer orders across Hyderabad and Bengaluru.',
-                  });
-                }}
-              >
-                Trigger Order Spike (5 Orders)
-              </Button>
-            </div>
-          </div>
+      {activeTab.section === 'notifications' && (
+        <FormSection title="Notifications" description="Order status notifications are always sent. This switch controls marketing campaigns.">
+          <Switch label="Allow marketing push campaigns" checked={n.pushNotificationsEnabled} onChange={set('notifications', 'pushNotificationsEnabled')} />
         </FormSection>
       )}
     </div>

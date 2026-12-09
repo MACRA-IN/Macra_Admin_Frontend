@@ -24,6 +24,13 @@ import { expansionApiService } from './api/expansion.api';
 import { financeApiService } from './api/finance.api';
 import { supportApiService } from './api/support.api';
 import { auditApiService } from './api/audit.api';
+import {
+  customersApiService,
+  adminUsersApiService,
+  pricingApiService,
+  campaignsApiService,
+  settingsApiService,
+} from './api/people.api';
 
 // Toggle between Mock and API layers
 const isMock = process.env.EXPO_PUBLIC_USE_MOCK !== 'false';
@@ -38,8 +45,8 @@ export const expansionService = isMock ? expansionMockService : expansionApiServ
 export const financeService = isMock ? financeMockService : financeApiService;
 export const supportService = isMock ? supportMockService : supportApiService;
 export const auditService = isMock ? auditMockService : auditApiService;
-export const customersService = customersMockService;
-export const pricingService = pricingMockService;
-export const campaignsService = campaignsMockService;
-export const adminUsersService = adminUsersMockService;
-export const settingsService = settingsMockService;
+export const customersService = isMock ? customersMockService : customersApiService;
+export const pricingService = isMock ? pricingMockService : pricingApiService;
+export const campaignsService = isMock ? campaignsMockService : campaignsApiService;
+export const adminUsersService = isMock ? adminUsersMockService : adminUsersApiService;
+export const settingsService = isMock ? settingsMockService : settingsApiService;

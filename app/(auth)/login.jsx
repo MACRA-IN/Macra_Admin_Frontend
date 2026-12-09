@@ -15,14 +15,19 @@ import {
   RotateCcw,
 } from 'lucide-react';
 
+// Mock mode keeps the 6-digit demo OTP; the real staff auth service issues 4-digit codes.
+const IS_MOCK = process.env.EXPO_PUBLIC_USE_MOCK !== 'false';
+const OTP_LENGTH = IS_MOCK ? 6 : 4;
+const emptyOtp = () => Array(OTP_LENGTH).fill('');
+
 export default function LoginPage() {
   const router = useRouter();
   const { loginWithPhone, sendOtp } = useAuth();
 
   // Phone OTP Flow States: 'PHONE_INPUT' or 'OTP_INPUT'
   const [phoneStep, setPhoneStep] = useState('PHONE_INPUT');
-  const [phone, setPhone] = useState('9876543210');
-  const [otpDigits, setOtpDigits] = useState(['', '', '', '', '', '']);
+  const [phone, setPhone] = useState(IS_MOCK ? '9876543210' : '');
+  const [otpDigits, setOtpDigits] = useState(emptyOtp);
   const [timerSeconds, setTimerSeconds] = useState(30);
   const [isTimerActive, setIsTimerActive] = useState(false);
 
@@ -70,6 +75,7 @@ export default function LoginPage() {
 
     try {
       await sendOtp(phone);
+      setOtpDigits(emptyOtp());
       setPhoneStep('OTP_INPUT');
       setSuccessMsg('Verification code sent to +91 ' + phone);
       setTimerSeconds(30);
@@ -93,7 +99,7 @@ export default function LoginPage() {
     setError('');
 
     // Advance to next input box
-    if (cleanValue && index < 5 && otpRefs.current[index + 1]) {
+    if (cleanValue && index < OTP_LENGTH - 1 && otpRefs.current[index + 1]) {
       otpRefs.current[index + 1].focus();
     }
   };
@@ -108,16 +114,16 @@ export default function LoginPage() {
   // Handle OTP Paste
   const handleOtpPaste = (e) => {
     e.preventDefault();
-    const pastedData = e.clipboardData.getData('text').replace(/\D/g, '').slice(0, 6);
+    const pastedData = e.clipboardData.getData('text').replace(/\D/g, '').slice(0, OTP_LENGTH);
     if (!pastedData) return;
 
     const newDigits = [...otpDigits];
-    for (let i = 0; i < 6; i++) {
+    for (let i = 0; i < OTP_LENGTH; i++) {
       newDigits[i] = pastedData[i] || '';
     }
     setOtpDigits(newDigits);
 
-    const focusIndex = Math.min(pastedData.length, 5);
+    const focusIndex = Math.min(pastedData.length, OTP_LENGTH - 1);
     if (otpRefs.current[focusIndex]) {
       otpRefs.current[focusIndex].focus();
     }
@@ -135,8 +141,8 @@ export default function LoginPage() {
     if (e) e.preventDefault();
     const fullOtp = otpDigits.join('');
 
-    if (fullOtp.length < 6) {
-      setError('Please enter all 6 digits of the OTP.');
+    if (fullOtp.length < OTP_LENGTH) {
+      setError(`Please enter all ${OTP_LENGTH} digits of the OTP.`);
       return;
     }
 
@@ -208,7 +214,7 @@ export default function LoginPage() {
             <p>
               {phoneStep === 'PHONE_INPUT'
                 ? 'Enter your registered mobile number to receive a secure OTP'
-                : 'Enter the 6-digit verification code sent to your phone'}
+                : `Enter the ${OTP_LENGTH}-digit verification code sent to your phone`}
             </p>
           </div>
 
@@ -280,6 +286,7 @@ export default function LoginPage() {
               </div>
 
               {/* Mock Mode Developer Tip */}
+              {IS_MOCK && (
               <div className={styles.demoCard}>
                 <div className={styles.demoCardHeader}>
                   <span style={{ display: 'inline-flex', alignItems: 'center', gap: '6px' }}>
@@ -291,6 +298,7 @@ export default function LoginPage() {
                   Default account: <strong>+91 98765 43210</strong> (verification OTP is <strong>123456</strong>)
                 </div>
               </div>
+              )}
 
               <Button
                 type="submit"
@@ -327,10 +335,10 @@ export default function LoginPage() {
 
               <div className={styles.phoneFieldGroup}>
                 <label className={styles.phoneFieldLabel}>
-                  Enter 6-Digit OTP <span style={{ color: 'var(--pink-600)' }}>*</span>
+                  Enter {OTP_LENGTH}-Digit OTP <span style={{ color: 'var(--pink-600)' }}>*</span>
                 </label>
 
-                {/* 6 Digit Input Boxes */}
+                {/* OTP Digit Input Boxes */}
                 <div className={styles.otpInputsContainer} onPaste={handleOtpPaste}>
                   {otpDigits.map((digit, idx) => (
                     <input
@@ -370,13 +378,15 @@ export default function LoginPage() {
                   )}
                 </div>
 
-                <button
-                  type="button"
-                  className={styles.quickFillBtn}
-                  onClick={handleQuickFillDemoOtp}
-                >
-                  Fill Demo OTP (123456)
-                </button>
+                {IS_MOCK && (
+                  <button
+                    type="button"
+                    className={styles.quickFillBtn}
+                    onClick={handleQuickFillDemoOtp}
+                  >
+                    Fill Demo OTP (123456)
+                  </button>
+                )}
               </div>
 
               <Button

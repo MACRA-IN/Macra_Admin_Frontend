@@ -24,10 +24,7 @@ export default function TicketDetailPage() {
 
   const { data, isLoading } = useQuery({
     queryKey: ['ticketDetail', id],
-    queryFn: async () => {
-      const res = await supportService.getTickets();
-      return { data: res.data.find((t) => t.id === id) };
-    },
+    queryFn: () => supportService.getTicketById(id),
     enabled: !!id,
   });
 
@@ -37,13 +34,26 @@ export default function TicketDetailPage() {
     mutationFn: () =>
       supportService.addMessage(ticket.id, messageText, isInternal ? 'INTERNAL' : 'AGENT'),
     onSuccess: () => {
-      queryClient.invalidateQueries(['ticketDetail', id]);
+      queryClient.invalidateQueries({ queryKey: ['ticketDetail', id] });
+      queryClient.invalidateQueries({ queryKey: ['supportTickets'] });
       setMessageText('');
       addToast({
         type: 'success',
         title: isInternal ? 'Internal Note Logged' : 'Reply Sent to Customer',
         message: 'Thread updated successfully.',
       });
+    },
+  });
+
+  const statusMutation = useMutation({
+    mutationFn: (status) => supportService.updateStatus(ticket.id, status),
+    onSuccess: (_res, status) => {
+      queryClient.invalidateQueries({ queryKey: ['ticketDetail', id] });
+      queryClient.invalidateQueries({ queryKey: ['supportTickets'] });
+      addToast({ type: 'success', title: 'Ticket Updated', message: `Status set to ${TICKET_STATUS_LABELS[status] || status}.` });
+    },
+    onError: (err) => {
+      addToast({ type: 'error', title: 'Update Failed', message: err?.message || 'Could not update the ticket status.' });
     },
   });
 
@@ -74,13 +84,33 @@ export default function TicketDetailPage() {
         </div>
 
         <div style={{ display: 'flex', gap: '12px' }}>
-          <Button
-            variant="outline"
-            leftIcon={<ShoppingBag size={14} />}
-            onClick={() => router.push(`/orders/${ticket.orderId}`)}
-          >
-            Inspect Order Details
-          </Button>
+          {ticket.status !== 'RESOLVED' && ticket.status !== 'CLOSED' ? (
+            <Button
+              variant="outline"
+              leftIcon={<CheckCircle2 size={14} />}
+              isLoading={statusMutation.isPending}
+              onClick={() => statusMutation.mutate('RESOLVED')}
+            >
+              Mark Resolved
+            </Button>
+          ) : ticket.status === 'RESOLVED' ? (
+            <Button
+              variant="outline"
+              isLoading={statusMutation.isPending}
+              onClick={() => statusMutation.mutate('CLOSED')}
+            >
+              Close Ticket
+            </Button>
+          ) : null}
+          {ticket.orderId ? (
+            <Button
+              variant="outline"
+              leftIcon={<ShoppingBag size={14} />}
+              onClick={() => router.push(`/orders/${ticket.orderId}`)}
+            >
+              Inspect Order Details
+            </Button>
+          ) : null}
         </div>
       </div>
 

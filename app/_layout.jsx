@@ -4,6 +4,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { AuthProvider } from '../src/auth/AuthContext';
 import { ToastProvider } from '../src/components/common/Toast';
 import { NotificationProvider } from '../src/context/NotificationContext';
+import { RealtimeBridge } from '../src/realtime/RealtimeBridge';
 
 // Stylesheets
 import '../src/styles/tokens.css';
@@ -28,6 +29,7 @@ export default function RootLayout() {
       <AuthProvider>
         <ToastProvider>
           <NotificationProvider>
+            <RealtimeBridge />
             <Slot />
           </NotificationProvider>
         </ToastProvider>

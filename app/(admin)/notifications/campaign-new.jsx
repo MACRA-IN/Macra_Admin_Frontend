@@ -1,5 +1,7 @@
 import React, { useState } from 'react';
 import { useRouter } from 'expo-router';
+import { useMutation, useQueryClient } from '@tanstack/react-query';
+import { campaignsService } from '../../../src/services';
 import { Button } from '../../../src/components/common/Button';
 import { Input } from '../../../src/components/forms/Input';
 import { Textarea } from '../../../src/components/forms/Textarea';
@@ -18,19 +20,63 @@ export default function CreateCampaignPage() {
   const [segment, setSegment] = useState('ALL');
   const [scheduleTime, setScheduleTime] = useState('IMMEDIATE');
 
+  const queryClient = useQueryClient();
+  const [channel, setChannel] = useState('PUSH_NOTIFICATION');
+  const [couponCode, setCouponCode] = useState('');
+  const [customTime, setCustomTime] = useState('');
+  const [endsOn, setEndsOn] = useState('');
+
+  // Next occurrence of an IST wall-clock time (hh:mm), as an ISO instant.
+  const nextIst = (hh, mm) => {
+    const now = new Date();
+    const istNow = new Date(now.getTime() + 330 * 60_000);
+    const target = new Date(Date.UTC(istNow.getUTCFullYear(), istNow.getUTCMonth(), istNow.getUTCDate(), hh, mm) - 330 * 60_000);
+    if (target <= now) target.setUTCDate(target.getUTCDate() + 1);
+    return target.toISOString();
+  };
+
+  const scheduledAtFor = () => {
+    if (scheduleTime === 'LUNCH_PEAK') return nextIst(12, 0);
+    if (scheduleTime === 'DINNER_PEAK') return nextIst(19, 30);
+    if (scheduleTime === 'CUSTOM' && customTime) return new Date(customTime).toISOString();
+    return null; // now
+  };
+
+  const createMutation = useMutation({
+    mutationFn: (campaign) => campaignsService.createCampaign(campaign),
+    onSuccess: (res) => {
+      queryClient.invalidateQueries({ queryKey: ['campaignsList'] });
+      const created = res?.data || {};
+      const sentNow = created.status === 'COMPLETED';
+      addToast({
+        type: created.status === 'FAILED' ? 'error' : 'success',
+        title: created.status === 'FAILED' ? 'Campaign failed' : sentNow ? 'Campaign sent' : 'Campaign saved',
+        message:
+          created.status === 'FAILED'
+            ? created.lastError || 'The push could not be sent.'
+            : sentNow
+              ? `Sent to ${created.sentCount} customers (${created.deliveredCount} reached a device).`
+              : created.status === 'ACTIVE'
+                ? 'The popup is now showing in the customer app.'
+                : 'It will go out at the scheduled time.',
+      });
+      router.replace('/notifications');
+    },
+    onError: (err) => addToast({ type: 'error', title: 'Not saved', message: err?.message || 'The campaign could not be created.' }),
+  });
+
   const handleSubmit = (e) => {
     e.preventDefault();
     if (!title.trim() || !message.trim()) return;
-
-    // Dispatch live push alert via FCM
-    sendTestNotification(title, message);
-
-    addToast({
-      type: 'success',
-      title: 'Campaign Dispatched',
-      message: `Push notification "${title}" scheduled and broadcasted via Firebase Cloud Messaging (macra-9e48d).`,
+    createMutation.mutate({
+      title: title.trim(),
+      message: message.trim(),
+      channel,
+      targetAudience: 'ALL',
+      couponCode: couponCode.trim() ? couponCode.trim().toUpperCase() : null,
+      scheduledAt: scheduledAtFor(),
+      endsAt: channel === 'IN_APP_POPUP' && endsOn ? `${endsOn}T23:59:59+05:30` : null,
     });
-    router.replace('/notifications');
   };
 
   const handleTestPreview = () => {
@@ -81,33 +127,41 @@ export default function CreateCampaignPage() {
             onChange={(e) => setMessage(e.target.value)}
           />
 
-          <Select
-            label="Target Audience Segment"
-            value={segment}
-            onChange={(e) => setSegment(e.target.value)}
-          >
-            <option value="ALL">All Active App Users (Est. 4,800 reach)</option>
-            <option value="GOLD_PLATINUM">Gold & Platinum Loyalty Members (Est. 1,200 reach)</option>
-            <option value="HYD_ONLY">Hyderabad Operating Zone (Est. 3,100 reach)</option>
-            <option value="INACTIVE_14D">Dormant Users (Inactive &gt;14 days)</option>
+          <Select label="Channel" value={channel} onChange={(e) => setChannel(e.target.value)}>
+            <option value="PUSH_NOTIFICATION">Push notification (to every customer's phone)</option>
+            <option value="IN_APP_POPUP">In-app popup (shown when customers open the app)</option>
           </Select>
 
-          <Select
-            label="Dispatch Schedule"
-            value={scheduleTime}
-            onChange={(e) => setScheduleTime(e.target.value)}
-          >
-            <option value="IMMEDIATE">Send Immediately Upon Approval</option>
-            <option value="LUNCH_PEAK">Schedule for Today's Lunch Peak (12:00 PM IST)</option>
-            <option value="DINNER_PEAK">Schedule for Dinner Peak (07:30 PM IST)</option>
+          <Select label="Audience" value={segment} onChange={(e) => setSegment(e.target.value)}>
+            <option value="ALL">All customers (who allow promotional notifications)</option>
           </Select>
+
+          <Input
+            label="Coupon code to promote (optional, counts conversions)"
+            placeholder="e.g. WELCOME50"
+            value={couponCode}
+            onChange={(e) => setCouponCode(e.target.value.toUpperCase())}
+          />
+
+          <Select label="When" value={scheduleTime} onChange={(e) => setScheduleTime(e.target.value)}>
+            <option value="IMMEDIATE">Now</option>
+            <option value="LUNCH_PEAK">Next lunch peak (12:00 PM IST)</option>
+            <option value="DINNER_PEAK">Next dinner peak (07:30 PM IST)</option>
+            <option value="CUSTOM">Pick a date and time</option>
+          </Select>
+          {scheduleTime === 'CUSTOM' ? (
+            <Input label="Send at" type="datetime-local" required value={customTime} onChange={(e) => setCustomTime(e.target.value)} />
+          ) : null}
+          {channel === 'IN_APP_POPUP' ? (
+            <Input label="Stop showing after (optional)" type="date" value={endsOn} onChange={(e) => setEndsOn(e.target.value)} />
+          ) : null}
 
           <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '12px', marginTop: '16px' }}>
             <Button variant="outline" type="button" onClick={() => router.back()}>
               Cancel
             </Button>
-            <Button variant="primary" type="submit" leftIcon={<Send size={16} />}>
-              Schedule & Dispatch
+            <Button variant="primary" type="submit" leftIcon={<Send size={16} />} isLoading={createMutation.isPending}>
+              {scheduleTime === 'IMMEDIATE' ? (channel === 'IN_APP_POPUP' ? 'Publish popup' : 'Send now') : 'Schedule'}
             </Button>
           </div>
         </form>

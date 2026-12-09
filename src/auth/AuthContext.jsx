@@ -3,6 +3,46 @@ import { ROLES, CITIES } from '../config/roles';
 import { tokenStorage } from './tokenStorage';
 import { can } from '../permissions/can';
 import { inCityScope } from '../permissions/cityScope';
+import axios from 'axios';
+import { AUTH_BASE_URL, IS_MOCK, ADMIN_BACKEND_ROLES } from '../config/api';
+
+/** Staff auth call against the real backend; unwraps the { success, data } envelope. */
+async function authRequest(path, body) {
+  try {
+    const response = await axios.post(`${AUTH_BASE_URL}${path}`, body, { withCredentials: true, timeout: 15000 });
+    return response.data?.data ?? response.data;
+  } catch (error) {
+    const message =
+      error.response?.data?.error?.message || error.response?.data?.message || error.message || 'Sign-in failed.';
+    throw new Error(message);
+  }
+}
+
+/** Map a backend staff session to the admin user model. */
+function adminUserFromSession(session) {
+  const staff = session?.staff;
+  if (!staff || !ADMIN_BACKEND_ROLES.includes(staff.role)) {
+    throw new Error('This account does not have Macra Admin access.');
+  }
+  const [firstName, ...rest] = String(staff.name || 'Admin').split(' ');
+  tokenStorage.setAccessToken(session.accessToken);
+  tokenStorage.setRefreshToken(session.refreshToken);
+  return {
+    id: staff.id,
+    staffCode: staff.staffCode,
+    email: staff.email,
+    phone: staff.phone,
+    firstName,
+    lastName: rest.join(' '),
+    // Backend authorizes the console for SUPER_ADMIN and ORGANIZATION_ADMIN alike (authorizeKitchenRoles).
+    role: ROLES.SUPER_ADMIN,
+    backendRole: staff.role,
+    cityIds: ['*'],
+    isActive: staff.isActive,
+    permVersion: 1,
+    lastLoginAt: new Date().toISOString(),
+  };
+}
 
 const AuthContext = createContext(null);
 
@@ -30,6 +70,10 @@ export function AuthProvider({ children }) {
   const sendOtp = useCallback(async (phone) => {
     setIsLoading(true);
     try {
+      if (!IS_MOCK) {
+        await authRequest('/otp/request', { phone: (phone || '').replace(/\D/g, '').slice(-10) });
+        return { success: true, message: 'OTP sent successfully' };
+      }
       await new Promise((r) => setTimeout(r, 500));
       const cleanPhone = (phone || '').replace(/\D/g, '');
       if (cleanPhone.length < 10) {
@@ -44,6 +88,15 @@ export function AuthProvider({ children }) {
   const loginWithPhone = useCallback(async (phone, otp) => {
     setIsLoading(true);
     try {
+      if (!IS_MOCK) {
+        const session = await authRequest('/otp/verify', {
+          phone: (phone || '').replace(/\D/g, '').slice(-10),
+          otp: (otp || '').trim(),
+        });
+        const loggedUser = adminUserFromSession(session);
+        setUser(loggedUser);
+        return { success: true, user: loggedUser };
+      }
       await new Promise((r) => setTimeout(r, 600));
       const cleanPhone = (phone || '').replace(/\D/g, '');
       if (cleanPhone.length < 10) {
@@ -68,6 +121,12 @@ export function AuthProvider({ children }) {
   const login = useCallback(async (email, password) => {
     setIsLoading(true);
     try {
+      if (!IS_MOCK) {
+        const session = await authRequest('/login', { identifier: email, password });
+        const loggedUser = adminUserFromSession(session);
+        setUser(loggedUser);
+        return { success: true, user: loggedUser };
+      }
       // Stage A: Mock authentication verification
       await new Promise(r => setTimeout(r, 400));
       const loggedUser = {
@@ -83,6 +142,10 @@ export function AuthProvider({ children }) {
   }, []);
 
   const logout = useCallback(() => {
+    const refreshToken = tokenStorage.getRefreshToken();
+    if (!IS_MOCK && refreshToken) {
+      authRequest('/logout', { refreshToken }).catch(() => {});
+    }
     tokenStorage.clearAccessToken();
     setUser(null);
   }, []);

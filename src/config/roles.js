@@ -10,6 +10,7 @@ export const ROLE_LABELS = {
   [ROLES.OPERATIONS_MANAGER]: 'Operations Manager',
   [ROLES.FINANCE_MANAGER]: 'Finance Manager',
   [ROLES.SUPPORT_MANAGER]: 'Support Manager',
+  ORGANIZATION_ADMIN: 'Organization Admin',
 };
 
 export const CITIES = [

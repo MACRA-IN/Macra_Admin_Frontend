@@ -15,6 +15,22 @@ export const supportMockService = {
     return { success: true, data: filtered };
   },
 
+  async getTicketById(ticketId) {
+    await new Promise((r) => setTimeout(r, SIMULATED_LATENCY_MS));
+    const ticket = mockTickets.find((t) => t.id === ticketId);
+    if (!ticket) throw { code: 'TICKET_NOT_FOUND', message: 'Ticket not found' };
+    return { success: true, data: ticket };
+  },
+
+  async updateStatus(ticketId, status) {
+    await new Promise((r) => setTimeout(r, SIMULATED_LATENCY_MS));
+    const ticket = mockTickets.find((t) => t.id === ticketId);
+    if (!ticket) throw { code: 'TICKET_NOT_FOUND', message: 'Ticket not found' };
+    ticket.status = status;
+    ticket.updatedAt = new Date().toISOString();
+    return { success: true, data: ticket };
+  },
+
   async addMessage(ticketId, text, sender = 'AGENT') {
     await new Promise((r) => setTimeout(r, SIMULATED_LATENCY_MS));
     const ticket = mockTickets.find((t) => t.id === ticketId);

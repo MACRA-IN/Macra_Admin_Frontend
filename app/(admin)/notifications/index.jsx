@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { useRouter } from 'expo-router';
-import { useQuery } from '@tanstack/react-query';
+import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
+import { useToast } from '../../../src/components/common/Toast';
 import { useAuth } from '../../../src/auth/AuthContext';
 import { useNotifications } from '../../../src/context/NotificationContext';
 import { campaignsService } from '../../../src/services';
@@ -31,6 +32,22 @@ export default function NotificationsIndexPage() {
   });
 
   const campaigns = data?.data || [];
+  const queryClient = useQueryClient();
+  const { addToast } = useToast();
+  const statusMutation = useMutation({
+    mutationFn: ({ id, status }) => campaignsService.updateCampaignStatus(id, status, `Campaign set to ${status.toLowerCase()} from the admin console`),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: ['campaignsList'] }),
+    onError: (err) => addToast({ type: 'error', title: 'Not updated', message: err?.message || 'Could not change the campaign.' }),
+  });
+  // Next allowed action per status (mirrors the server's campaign state machine).
+  const nextAction = (camp) => {
+    if (camp.status === 'SCHEDULED') return { label: 'Pause', status: 'PAUSED' };
+    if (camp.status === 'ACTIVE') return { label: 'Stop', status: 'COMPLETED' };
+    if (camp.status === 'PAUSED') return { label: 'Resume', status: camp.channel === 'IN_APP_POPUP' ? 'ACTIVE' : 'SCHEDULED' };
+    if (camp.status === 'FAILED') return { label: 'Retry', status: 'SCHEDULED' };
+    return null;
+  };
+  const STATUS_VARIANT = { ACTIVE: 'success', COMPLETED: 'success', SCHEDULED: 'info', SENDING: 'info', PAUSED: 'warning', FAILED: 'danger', CANCELLED: 'muted' };
 
   const handleCopyToken = () => {
     if (!fcmToken) return;
@@ -219,7 +236,7 @@ export default function NotificationsIndexPage() {
         totalCount={campaigns.length}
         filters={
           <div style={{ display: 'flex', gap: '6px' }}>
-            {['ALL', 'ACTIVE', 'SCHEDULED'].map((st) => (
+            {['ALL', 'ACTIVE', 'SCHEDULED', 'COMPLETED', 'FAILED'].map((st) => (
               <button
                 key={st}
                 type="button"
@@ -237,7 +254,7 @@ export default function NotificationsIndexPage() {
                   transition: 'all 0.12s ease',
                 }}
               >
-                {st === 'ALL' ? 'All campaigns' : st === 'ACTIVE' ? 'Active' : 'Scheduled'}
+                {st === 'ALL' ? 'All campaigns' : st.charAt(0) + st.slice(1).toLowerCase()}
               </button>
             ))}
           </div>
@@ -260,8 +277,14 @@ export default function NotificationsIndexPage() {
               </tr>
             </thead>
             <tbody>
+              {isLoading ? (
+                <tr><td colSpan={8} style={{ padding: '16px', textAlign: 'center' }}>Loading campaigns…</td></tr>
+              ) : campaigns.length === 0 ? (
+                <tr><td colSpan={8} style={{ padding: '16px', textAlign: 'center', color: 'var(--text-muted)' }}>No campaigns yet.</td></tr>
+              ) : null}
               {campaigns.map((camp) => {
                 const openRate = camp.sentCount > 0 ? ((camp.openedCount / camp.sentCount) * 100).toFixed(1) : '0.0';
+                const action = nextAction(camp);
 
                 return (
                   <tr key={camp.id} style={{ borderBottom: '1px solid var(--border, #E5E7EB)' }}>
@@ -271,26 +294,52 @@ export default function NotificationsIndexPage() {
                         {camp.message}
                       </div>
                     </td>
-                    <td style={{ padding: '12px 16px', color: 'var(--text-body, #374151)' }}>{camp.targetAudience}</td>
-                    <td style={{ padding: '12px 16px', color: 'var(--text-body, #374151)' }}>{camp.cityName}</td>
-                    <td style={{ padding: '12px 16px', fontWeight: 600, fontVariantNumeric: 'tabular-nums' }}>{camp.sentCount.toLocaleString('en-IN')}</td>
-                    <td style={{ padding: '12px 16px', fontWeight: 600, color: 'var(--text-strong, #111827)', fontVariantNumeric: 'tabular-nums' }}>
-                      {openRate}%
+                    <td style={{ padding: '12px 16px', color: 'var(--text-body, #374151)' }}>
+                      {camp.targetAudience === 'ALL' ? 'All customers' : camp.targetAudience}
+                      <div style={{ fontSize: 11, color: 'var(--text-muted)' }}>{camp.channel === 'IN_APP_POPUP' ? 'In-app popup' : 'Push notification'}</div>
                     </td>
-                    <td style={{ padding: '12px 16px', fontWeight: 600, fontVariantNumeric: 'tabular-nums' }}>{camp.conversionsCount} orders</td>
+                    <td style={{ padding: '12px 16px', color: 'var(--text-body, #374151)' }}>
+                      {camp.cityName}
+                      <div style={{ fontSize: 11, color: 'var(--text-muted)' }}>{new Date(camp.scheduledAt).toLocaleString('en-IN', { dateStyle: 'medium', timeStyle: 'short' })}</div>
+                    </td>
+                    <td style={{ padding: '12px 16px', fontWeight: 600, fontVariantNumeric: 'tabular-nums' }}>
+                      {camp.channel === 'IN_APP_POPUP' ? '—' : camp.sentCount.toLocaleString('en-IN')}
+                      {camp.channel !== 'IN_APP_POPUP' && camp.sentCount > 0 ? (
+                        <div style={{ fontSize: 11, color: 'var(--text-muted)', fontWeight: 400 }}>{camp.deliveredCount} pushed to a device</div>
+                      ) : null}
+                    </td>
+                    <td style={{ padding: '12px 16px', fontWeight: 600, color: 'var(--text-strong, #111827)', fontVariantNumeric: 'tabular-nums' }}>
+                      {camp.channel === 'IN_APP_POPUP' ? `${camp.openedCount} views` : `${openRate}%`}
+                      <div style={{ fontSize: 11, color: 'var(--text-muted)', fontWeight: 400 }}>{camp.clickedCount} clicks</div>
+                    </td>
+                    <td style={{ padding: '12px 16px', fontWeight: 600, fontVariantNumeric: 'tabular-nums' }}>
+                      {camp.couponCode ? `${camp.conversionsCount} orders` : '—'}
+                      {camp.couponCode ? <div style={{ fontSize: 11, color: 'var(--text-muted)', fontWeight: 400 }}>with {camp.couponCode}</div> : null}
+                    </td>
                     <td style={{ padding: '12px 16px' }}>
-                      <StatusBadge variant={camp.status === 'ACTIVE' ? 'success' : 'info'}>
+                      <StatusBadge variant={STATUS_VARIANT[camp.status] || 'info'}>
                         {camp.status}
                       </StatusBadge>
+                      {camp.lastError ? <div style={{ fontSize: 11, color: 'var(--danger)', maxWidth: 200 }}>{camp.lastError}</div> : null}
                     </td>
                     <td style={{ padding: '12px 16px', textAlign: 'right' }}>
-                      <Button
-                        size="sm"
-                        variant="outline"
-                        onClick={() => router.push('/notifications/campaign-new')}
-                      >
-                        Clone
-                      </Button>
+                      <div style={{ display: 'inline-flex', gap: 8 }}>
+                        {action ? (
+                          <Button
+                            size="sm"
+                            variant="outline"
+                            isLoading={statusMutation.isPending && statusMutation.variables?.id === camp.id}
+                            onClick={() => statusMutation.mutate({ id: camp.id, status: action.status })}
+                          >
+                            {action.label}
+                          </Button>
+                        ) : null}
+                        {['SCHEDULED', 'PAUSED', 'FAILED'].includes(camp.status) ? (
+                          <Button size="sm" variant="ghost" onClick={() => statusMutation.mutate({ id: camp.id, status: 'CANCELLED' })}>
+                            Cancel
+                          </Button>
+                        ) : null}
+                      </div>
                     </td>
                   </tr>
                 );

@@ -32,6 +32,14 @@ export const pricingMockService = {
     return { data: newRule };
   },
 
+  async updatePricingRuleStatus(id, status) {
+    await new Promise((r) => setTimeout(r, 120));
+    const rule = mockPricingRules.find((p) => p.id === id);
+    if (!rule) throw new Error('Price rule not found');
+    rule.status = status;
+    return { data: rule };
+  },
+
   async getCoupons({ search, active } = {}) {
     await new Promise((r) => setTimeout(r, 100));
     let result = [...mockCoupons];

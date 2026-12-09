@@ -12,6 +12,7 @@ import { PageHeader } from '../../../src/components/common/PageHeader';
 import { FilterBar } from '../../../src/components/common/FilterBar';
 import { ShieldCheck, Plus, UserX, UserCheck, KeyRound, Lock } from 'lucide-react';
 import { useToast } from '../../../src/components/common/Toast';
+import { IS_MOCK } from '../../../src/config/api';
 
 export default function AdminUsersPage() {
   const router = useRouter();
@@ -27,6 +28,8 @@ export default function AdminUsersPage() {
   const [newEmail, setNewEmail] = useState('');
   const [newRole, setNewRole] = useState('OPERATIONS_MANAGER');
   const [newCity, setNewCity] = useState('hyd-01');
+  const [newPhone, setNewPhone] = useState('');
+  const [newPassword, setNewPassword] = useState('');
 
   const { data, isLoading } = useQuery({
     queryKey: ['adminUsersList', roleFilter, search],
@@ -47,7 +50,10 @@ export default function AdminUsersPage() {
       setIsAddModalOpen(false);
       setNewName('');
       setNewEmail('');
+      setNewPhone('');
+      setNewPassword('');
     },
+    onError: (err) => addToast({ type: 'error', title: 'Could not create admin', message: err?.message || 'Request failed.' }),
   });
 
   const toggleStatusMutation = useMutation({
@@ -71,10 +77,16 @@ export default function AdminUsersPage() {
       email: newEmail,
       role: newRole,
       assignedCities: [newCity],
+      ...(IS_MOCK ? {} : { phone: newPhone.trim() || undefined, password: newPassword }),
     });
   };
 
   const handleRevokeSession = (admin) => {
+    if (!IS_MOCK) {
+      // Deactivating revokes every refresh token server-side; reactivating restores access.
+      toggleStatusMutation.mutate({ id: admin.id, status: admin.status === 'ACTIVE' ? 'INACTIVE' : 'ACTIVE' });
+      return;
+    }
     addToast({
       type: 'warning',
       title: 'Session Revoked',
@@ -225,6 +237,31 @@ export default function AdminUsersPage() {
             required
           />
 
+          {!IS_MOCK && (
+            <>
+              <Input
+                label="Mobile Number (for OTP sign-in)"
+                type="tel"
+                placeholder="9876543210"
+                value={newPhone}
+                onChange={(e) => setNewPhone(e.target.value)}
+              />
+              <Input
+                label="Initial Password (min 10 characters)"
+                type="password"
+                value={newPassword}
+                onChange={(e) => setNewPassword(e.target.value)}
+                minLength={10}
+                required
+              />
+              <p style={{ fontSize: '12.5px', color: 'var(--text-muted, #6B7280)', margin: 0 }}>
+                New accounts are created as Organization Admin (full console access). Share the password privately.
+              </p>
+            </>
+          )}
+
+          {IS_MOCK && (
+          <>
           <Select
             label="Admin Role"
             value={newRole}
@@ -247,6 +284,8 @@ export default function AdminUsersPage() {
             <option value="hyd-01">Hyderabad (HYD)</option>
             <option value="blr-01">Bengaluru (BLR)</option>
           </Select>
+          </>
+          )}
 
           <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '12px', marginTop: '12px' }}>
             <Button variant="ghost" onClick={() => setIsAddModalOpen(false)}>

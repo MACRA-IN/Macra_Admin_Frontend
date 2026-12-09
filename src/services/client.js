@@ -1,7 +1,8 @@
 import axios from 'axios';
 import { tokenStorage } from '../auth/tokenStorage';
+import { API_BASE_URL, AUTH_BASE_URL } from '../config/api';
 
-const baseURL = process.env.EXPO_PUBLIC_API_BASE_URL || 'http://localhost:5000/api/admin';
+const baseURL = API_BASE_URL;
 
 export const apiClient = axios.create({
   baseURL,
@@ -36,14 +37,19 @@ apiClient.interceptors.response.use(
     if (error.response?.status === 401 && !originalRequest._retry) {
       originalRequest._retry = true;
       try {
+        const refreshToken = tokenStorage.getRefreshToken();
+        if (!refreshToken) throw new Error('No active session');
         const refreshResponse = await axios.post(
-          `${baseURL}/auth/refresh`,
-          {},
+          `${AUTH_BASE_URL}/token/refresh`,
+          { refreshToken },
           { withCredentials: true }
         );
         const newToken = refreshResponse.data?.data?.accessToken;
         if (newToken) {
           tokenStorage.setAccessToken(newToken);
+          if (refreshResponse.data?.data?.refreshToken) {
+            tokenStorage.setRefreshToken(refreshResponse.data.data.refreshToken);
+          }
           originalRequest.headers.Authorization = `Bearer ${newToken}`;
           return apiClient(originalRequest);
         }
