@@ -1,10 +1,8 @@
 import React from 'react';
 import { Info } from 'lucide-react';
-import { IS_MOCK } from '../../config/api';
 
-/** Shown on modules that have no backend yet (real mode only), so nothing on screen is sample data. */
+/** Shown on modules that have no backend yet, so nothing on screen is sample data. */
 export function NotConnectedNotice({ feature, detail }) {
-  if (IS_MOCK) return null;
   return (
     <div
       role="status"

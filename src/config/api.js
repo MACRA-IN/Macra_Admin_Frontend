@@ -10,7 +10,5 @@ export const API_BASE_URL =
 export const AUTH_BASE_URL =
   process.env.EXPO_PUBLIC_AUTH_BASE_URL || API_BASE_URL.replace(/\/admin(\/console)?\/?$/, '/auth');
 
-export const IS_MOCK = process.env.EXPO_PUBLIC_USE_MOCK !== 'false';
-
 // Backend staff roles that may use the admin console (enforced server-side by authorizeKitchenRoles).
 export const ADMIN_BACKEND_ROLES = ['SUPER_ADMIN', 'ORGANIZATION_ADMIN'];

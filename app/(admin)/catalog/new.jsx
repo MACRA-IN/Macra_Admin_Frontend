@@ -1,8 +1,7 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { useRouter } from 'expo-router';
-import { useMutation, useQueryClient } from '@tanstack/react-query';
-import { catalogService } from '../../../src/services';
-import { mockCategories, mockKitchens } from '../../../src/services/mock/mockStore';
+import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
+import { catalogService, kitchensService } from '../../../src/services';
 import { Button } from '../../../src/components/common/Button';
 import { Input } from '../../../src/components/forms/Input';
 import { Select } from '../../../src/components/forms/Select';
@@ -25,32 +24,60 @@ export default function AddDishPage() {
 
   // Form State
   const [name, setName] = useState('');
-  const [categoryId, setCategoryId] = useState('cat-1');
+  const [categoryId, setCategoryId] = useState('');
   const [description, setDescription] = useState('');
-  const [imageUrl, setImageUrl] = useState('https://images.unsplash.com/photo-1546069901-ba9599a7e63c?w=500');
-  const [basePriceRupees, setBasePriceRupees] = useState('320');
+  const [imageUrl, setImageUrl] = useState('');
+  const [basePriceRupees, setBasePriceRupees] = useState('');
   const [taxRatePercent, setTaxRatePercent] = useState('5');
 
   // Nutrition
-  const [calories, setCalories] = useState('450');
-  const [protein, setProtein] = useState('38');
-  const [carbs, setCarbs] = useState('34');
-  const [fats, setFats] = useState('12');
-  const [fiber, setFiber] = useState('6');
+  const [calories, setCalories] = useState('');
+  const [protein, setProtein] = useState('');
+  const [carbs, setCarbs] = useState('');
+  const [fats, setFats] = useState('');
+  const [fiber, setFiber] = useState('');
 
   // Dynamic Ingredients
   const [ingredients, setIngredients] = useState([
-    { id: '1', name: 'Organic Chicken Breast', quantity: '180', unit: 'g', allergen: '' },
-    { id: '2', name: 'Tri-Color Quinoa', quantity: '100', unit: 'g', allergen: '' },
+    { id: '1', name: '', quantity: '', unit: 'g', allergen: '' },
   ]);
 
   // Kitchen Availability
-  const [kitchenAvailability, setKitchenAvailability] = useState({
-    'k-hyd-01': true,
-    'k-hyd-02': true,
-    'k-hyd-03': true,
-    'k-blr-01': true,
+  const [kitchenAvailability, setKitchenAvailability] = useState({});
+
+  const { data: categoriesRes } = useQuery({
+    queryKey: ['categoriesList'],
+    queryFn: () => catalogService.getCategories(),
   });
+  const categories = categoriesRes?.data || [];
+
+  const { data: kitchensRes } = useQuery({
+    queryKey: ['kitchensList'],
+    queryFn: () => kitchensService.getKitchens(),
+  });
+  const kitchens = kitchensRes?.data || [];
+
+  useEffect(() => {
+    if (!categoryId && categories.length > 0) {
+      setCategoryId(categories[0].id);
+    }
+  }, [categories, categoryId]);
+
+  useEffect(() => {
+    if (kitchens.length > 0) {
+      setKitchenAvailability((prev) => {
+        const next = { ...prev };
+        let changed = false;
+        for (const k of kitchens) {
+          if (next[k.id] === undefined) {
+            next[k.id] = k.isActive ?? true;
+            changed = true;
+          }
+        }
+        return changed ? next : prev;
+      });
+    }
+  }, [kitchens]);
 
   const addIngredientRow = () => {
     setIngredients([
@@ -74,9 +101,9 @@ export default function AddDishPage() {
       const payload = {
         name,
         categoryId,
-        categoryName: mockCategories.find((c) => c.id === categoryId)?.name || 'Macro Bowls',
+        categoryName: categories.find((c) => c.id === categoryId)?.name || '',
         description,
-        images: [imageUrl],
+        ...(imageUrl.trim() ? { images: [imageUrl.trim()] } : {}),
         basePrice: Math.round(parseFloat(basePriceRupees || '0') * 100),
         taxRatePercent: parseFloat(taxRatePercent || '5'),
         status,
@@ -245,9 +272,13 @@ export default function AddDishPage() {
                 value={categoryId}
                 onChange={(e) => setCategoryId(e.target.value)}
               >
-                {mockCategories.map((c) => (
-                  <option key={c.id} value={c.id}>{c.name}</option>
-                ))}
+                {categories.length === 0 ? (
+                  <option value="">No categories loaded</option>
+                ) : (
+                  categories.map((c) => (
+                    <option key={c.id} value={c.id}>{c.name}</option>
+                  ))
+                )}
               </Select>
 
               <Textarea
@@ -445,7 +476,12 @@ export default function AddDishPage() {
               6. Cloud Kitchen Availability
             </h2>
             <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
-              {mockKitchens.map((k) => (
+              {kitchens.length === 0 && (
+                <div style={{ fontSize: '13px', color: 'var(--text-muted)' }}>
+                  No cloud kitchens loaded from backend.
+                </div>
+              )}
+              {kitchens.map((k) => (
                 <div
                   key={k.id}
                   style={{
@@ -459,7 +495,7 @@ export default function AddDishPage() {
                 >
                   <div>
                     <div style={{ fontWeight: 600, fontSize: '14px' }}>{k.name}</div>
-                    <div style={{ fontSize: '12px', color: 'var(--text-muted)' }}>{k.cityName} • {k.address}</div>
+                    <div style={{ fontSize: '12px', color: 'var(--text-muted)' }}>{[k.cityName, k.address].filter(Boolean).join(' • ')}</div>
                   </div>
                   <Switch
                     checked={!!kitchenAvailability[k.id]}
@@ -490,12 +526,16 @@ export default function AddDishPage() {
             boxShadow: '0 8px 32px rgba(0,0,0,0.1)',
           }}
         >
-          <div style={{ height: '200px', backgroundColor: 'var(--surface-alt)' }}>
-            <img src={imageUrl} alt={name} style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
+          <div style={{ height: '200px', backgroundColor: 'var(--surface-alt)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+            {imageUrl ? (
+              <img src={imageUrl} alt={name} style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
+            ) : (
+              <ImageIcon size={32} color="var(--text-muted)" />
+            )}
           </div>
           <div style={{ padding: '16px' }}>
             <span style={{ fontSize: '11px', color: 'var(--pink-700)', fontWeight: 700, textTransform: 'uppercase' }}>
-              {mockCategories.find((c) => c.id === categoryId)?.name || 'Macro Bowl'}
+              {categories.find((c) => c.id === categoryId)?.name || 'Category'}
             </span>
             <h3 style={{ fontSize: '18px', fontWeight: 700, margin: '4px 0 8px' }}>
               {name || 'Delicious Macro Dish'}

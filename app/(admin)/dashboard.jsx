@@ -63,11 +63,22 @@ export default function DashboardPage() {
   const metrics = metricsData?.data;
   const recentOrders = recentOrdersData?.data || [];
 
-  // City-wise sales pie chart data
-  const citySalesData = [
-    { name: 'Hyderabad', value: 68, color: '#FF2B85' },
-    { name: 'Bengaluru', value: 32, color: '#FF9CC8' },
-  ];
+  const funnel = metrics?.statusFunnel || [];
+  const countStage = (label) => funnel.find((s) => s.status === label)?.count ?? 0;
+  const completedCount = countStage('Delivered');
+  const pendingCount = countStage('Placed') + countStage('Preparing') + countStage('Out for Delivery');
+  const cancelledCount = countStage('Cancelled');
+  const totalOrdersCount = metrics?.totalOrdersCount ?? 0;
+  const delayedCount = metrics?.delayedOrdersCount ?? 0;
+
+  const statusColors = ['#FF2B85', '#F59E0B', '#3B82F6', '#10B981', '#EF4444'];
+  const statusMixData = funnel
+    .filter((s) => s.count > 0)
+    .map((s, idx) => ({
+      name: s.status,
+      value: s.count,
+      color: statusColors[idx % statusColors.length],
+    }));
 
   return (
     <div className={styles.dashboardContainer}>
@@ -103,7 +114,7 @@ export default function DashboardPage() {
       />
 
       {/* Operational Alert Ticker if any order delayed */}
-      {metrics?.delayedDeliveriesCount > 0 && (
+      {delayedCount > 0 && (
         <div
           style={{
             backgroundColor: '#FFFBEB',
@@ -121,7 +132,7 @@ export default function DashboardPage() {
           <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
             <AlertTriangle size={16} color="#D97706" />
             <span>
-              1 order in Hitec City kitchen has exceeded the 35-minute preparation SLA
+              {delayedCount} active order{delayedCount === 1 ? '' : 's'} exceeded the preparation SLA
             </span>
           </div>
           <button
@@ -148,83 +159,67 @@ export default function DashboardPage() {
       {/* 10 Executive KPI Cards Grid */}
       <div className={styles.kpiGrid}>
         <KpiCard
-          title="Gross Sales"
-          value={formatCurrency(metrics?.grossSalesPaise || 29415500)}
-          delta={14.8}
+          title="Revenue (7d)"
+          value={formatCurrency(metrics?.totalRevenuePaise ?? 0)}
           icon={<IndianRupee size={20} />}
           isLoading={isMetricsLoading}
-          sparklineData={[{ val: 20 }, { val: 40 }, { val: 35 }, { val: 65 }, { val: 85 }]}
         />
         <KpiCard
-          title="Net Revenue"
-          value={formatCurrency(metrics?.netRevenuePaise || 27944700)}
-          delta={12.4}
+          title="Average Order Value"
+          value={formatCurrency(metrics?.averageOrderValuePaise ?? 0)}
           icon={<TrendingUp size={20} />}
           isLoading={isMetricsLoading}
-          sparklineData={[{ val: 18 }, { val: 38 }, { val: 32 }, { val: 60 }, { val: 80 }]}
         />
         <KpiCard
-          title="Today's Orders"
-          value={formatNumber(metrics?.todayOrdersCount || 68)}
-          delta={8.2}
+          title="Orders (7d)"
+          value={formatNumber(totalOrdersCount)}
           icon={<ShoppingBag size={20} />}
           isLoading={isMetricsLoading}
-          sparklineData={[{ val: 10 }, { val: 18 }, { val: 15 }, { val: 24 }, { val: 32 }]}
         />
         <KpiCard
           title="Completed Orders"
-          value={formatNumber(metrics?.completedOrdersCount || 54)}
-          delta={9.5}
+          value={formatNumber(completedCount)}
           icon={<CheckCircle2 size={20} />}
           periodLabel="delivered"
           isLoading={isMetricsLoading}
         />
         <KpiCard
-          title="Pending in Kitchens"
-          value={formatNumber(metrics?.pendingOrdersCount || 11)}
-          delta={-2.1}
+          title="In Progress"
+          value={formatNumber(pendingCount)}
           icon={<Activity size={20} />}
-          periodLabel="active batches"
+          periodLabel="active orders"
           isLoading={isMetricsLoading}
         />
         <KpiCard
-          title="Cancelled Orders"
-          value={formatNumber(metrics?.cancelledOrdersCount || 3)}
-          delta={-15.0}
+          title="Cancelled / Failed"
+          value={formatNumber(cancelledCount)}
           icon={<XCircle size={20} />}
-          periodLabel="4.4% rate"
+          periodLabel={totalOrdersCount > 0 ? `${((cancelledCount / totalOrdersCount) * 100).toFixed(1)}% rate` : '0% rate'}
           isLoading={isMetricsLoading}
         />
         <KpiCard
           title="Active Cloud Kitchens"
-          value={`${metrics?.activeKitchensCount || 5} / ${metrics?.totalKitchensCount || 6}`}
-          delta={0}
+          value={`${metrics?.activeKitchensCount ?? 0} / ${metrics?.totalKitchensCount ?? 0}`}
           icon={<Store size={20} />}
-          periodLabel="All operational"
           isLoading={isMetricsLoading}
         />
         <KpiCard
           title="Online Raiders"
-          value={`${metrics?.onlineRaidersCount || 6} / ${metrics?.totalRaidersCount || 7}`}
-          delta={5.4}
+          value={`${metrics?.onlineRaidersCount ?? 0} / ${metrics?.totalRaidersCount ?? 0}`}
           icon={<Bike size={20} />}
-          periodLabel="fleet ready"
           isLoading={isMetricsLoading}
         />
         <KpiCard
           title="On-Time Delivery Rate"
-          value={`${metrics?.onTimeDeliveryRate || 94.6}%`}
-          delta={1.2}
+          value={metrics?.onTimeDeliveryRate == null ? '—' : `${metrics.onTimeDeliveryRate}%`}
           icon={<Clock size={20} />}
           periodLabel="within 35 mins"
           isLoading={isMetricsLoading}
         />
         <KpiCard
           title="Open Support Tickets"
-          value={String(metrics?.openTicketsCount || 2)}
-          delta={-12.5}
+          value={String(metrics?.openTicketsCount ?? 0)}
           icon={<Headphones size={20} />}
-          periodLabel="all in progress"
           isLoading={isMetricsLoading}
         />
       </div>
@@ -247,13 +242,13 @@ export default function DashboardPage() {
 
         <ChartCard
           title="Order pipeline funnel"
-          subtitle="Active orders distributed by fulfillment stage"
+          subtitle="Orders distributed by fulfillment stage (last 7 days)"
         >
           <BklitBarChart
-            data={metrics?.orderFunnel || []}
+            data={funnel.map((f) => ({ name: f.status, count: f.count }))}
             layout="vertical"
             yDataKey="name"
-            series={[{ key: 'count', name: 'Active Orders', color: 'var(--chart-1, #FF2B85)' }]}
+            series={[{ key: 'count', name: 'Orders', color: 'var(--chart-1, #FF2B85)' }]}
             valueFormatter={(val) => `${val} orders`}
             height={260}
             barRadius={[0, 4, 4, 0]}
@@ -261,23 +256,29 @@ export default function DashboardPage() {
         </ChartCard>
       </div>
 
-      {/* Secondary Bklit Charts Row: Regional Sales Mix & Recipe Sales */}
+      {/* Secondary Bklit Charts Row: Status Mix & Recipe Sales */}
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(360px, 1fr))', gap: '20px' }}>
         <ChartCard
-          title="Regional sales mix"
-          subtitle="Gross order value (GOV) share by active city hub"
+          title="Order status mix"
+          subtitle="Order count distribution by stage over the last 7 days"
         >
-          <BklitDonutChart
-            data={citySalesData}
-            nameKey="name"
-            valueKey="value"
-            centerLabel="Hub Share"
-            centerValue="100%"
-            valueFormatter={(val) => `${val}%`}
-            height={220}
-            innerRadius={48}
-            outerRadius={72}
-          />
+          {statusMixData.length > 0 ? (
+            <BklitDonutChart
+              data={statusMixData}
+              nameKey="name"
+              valueKey="value"
+              centerLabel="Orders"
+              centerValue={formatNumber(totalOrdersCount)}
+              valueFormatter={(val) => `${val} orders`}
+              height={220}
+              innerRadius={48}
+              outerRadius={72}
+            />
+          ) : (
+            <div style={{ height: '220px', display: 'flex', alignItems: 'center', justifyContent: 'center', color: 'var(--text-muted, #6B7280)', fontSize: '13px' }}>
+              No orders recorded in the last 7 days.
+            </div>
+          )}
         </ChartCard>
 
         <ChartCard
@@ -384,11 +385,15 @@ export default function DashboardPage() {
                   <span style={{ fontWeight: 700, fontSize: '13px', color: 'var(--pink-700, #BA0F5E)', width: '18px' }}>
                     #{i + 1}
                   </span>
-                  <img
-                    src={dish.images?.[0] || 'https://images.unsplash.com/photo-1546069901-ba9599a7e63c?w=100'}
-                    alt={dish.name}
-                    style={{ width: '40px', height: '40px', borderRadius: '8px', objectFit: 'cover' }}
-                  />
+                  {dish.images?.[0] ? (
+                    <img
+                      src={dish.images[0]}
+                      alt={dish.name}
+                      style={{ width: '40px', height: '40px', borderRadius: '8px', objectFit: 'cover' }}
+                    />
+                  ) : (
+                    <div style={{ width: '40px', height: '40px', borderRadius: '8px', backgroundColor: 'var(--surface-alt, #F3F4F6)' }} />
+                  )}
                   <div>
                     <div className={styles.dishName}>{dish.name}</div>
                     <div style={{ fontSize: '11px', color: 'var(--text-muted, #6E636A)' }}>{dish.categoryName}</div>

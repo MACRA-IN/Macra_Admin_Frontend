@@ -7,6 +7,7 @@ import { formatRelativeTime } from '../../../src/utils/dates';
 import { StatusBadge } from '../../../src/components/common/StatusBadge';
 import { Button } from '../../../src/components/common/Button';
 import { Modal } from '../../../src/components/common/Modal';
+import { Input } from '../../../src/components/forms/Input';
 import { RAIDER_STATUS_VARIANTS, RAIDER_STATUS_LABELS } from '../../../src/config/raiderStatus';
 import { Bike, Store, MapPin, Battery, Gauge, AlertTriangle, ArrowLeft, RefreshCw, CheckCircle2 } from 'lucide-react';
 
@@ -17,7 +18,7 @@ export default function RaidersLiveMapPage() {
 
   // Assignment Modal State
   const [isAssignModalOpen, setIsAssignModalOpen] = useState(false);
-  const [targetOrderId, setTargetOrderId] = useState('MAC-2026-00125');
+  const [targetOrderId, setTargetOrderId] = useState('');
 
   const { data: raidersData, refetch, isFetching } = useQuery({
     queryKey: ['liveRaiders', activeCityId],
@@ -32,8 +33,8 @@ export default function RaidersLiveMapPage() {
 
   const { data: suggestionsData } = useQuery({
     queryKey: ['assignmentSuggestions', targetOrderId],
-    queryFn: () => raidersService.getAssignmentSuggestions(targetOrderId),
-    enabled: isAssignModalOpen,
+    queryFn: () => raidersService.getAssignmentSuggestions(targetOrderId.trim()),
+    enabled: isAssignModalOpen && !!targetOrderId.trim(),
   });
 
   const raiders = raidersData?.data || [];
@@ -315,9 +316,6 @@ export default function RaidersLiveMapPage() {
                   <div style={{ fontSize: '14px', fontWeight: 700, color: 'var(--pink-700)', marginTop: '2px' }}>
                     Order #{selectedRaider.activeOrderId}
                   </div>
-                  <div style={{ fontSize: '12px', color: 'var(--text-muted)', marginTop: '4px' }}>
-                    Pickup: Hitec City Kitchen • ETA: 14 mins
-                  </div>
                 </div>
               )}
             </div>
@@ -351,6 +349,13 @@ export default function RaidersLiveMapPage() {
           <p style={{ fontSize: '13px', color: 'var(--text-body)' }}>
             System ranks candidate riders transparently by proximity (40%), current workload (20%), battery level (20%), and GPS freshness (20%).
           </p>
+
+          <Input
+            label="Order ID"
+            placeholder="Enter order code (e.g. ORD-...)"
+            value={targetOrderId}
+            onChange={(e) => setTargetOrderId(e.target.value)}
+          />
 
           <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
             {suggestions.map((sug, index) => (

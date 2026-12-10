@@ -49,12 +49,8 @@ export const firebaseNotificationService = {
             serviceWorkerRegistration: swRegistration || undefined,
           });
         } catch (tokenErr) {
-          console.warn('[Firebase FCM] Token retrieval warning (using development fallback token):', tokenErr);
-          // If VAPID key is pending on Firebase Console, generate standard simulated FCM client token
-          token = `fcm_web_${firebaseConfig.projectId}_${Date.now().toString(36)}`;
+          console.warn('[Firebase FCM] Token retrieval warning:', tokenErr);
         }
-      } else {
-        token = `fcm_web_${firebaseConfig.projectId}_${Date.now().toString(36)}`;
       }
 
       if (token) {
@@ -150,35 +146,7 @@ export const firebaseNotificationService = {
     if (typeof window === 'undefined') return [];
     try {
       const data = localStorage.getItem(NOTIFICATIONS_STORAGE_KEY);
-      if (!data) {
-        // Initial seed notifications if empty
-        return [
-          {
-            id: 'notif-1',
-            title: 'Hitec City Cloud Kitchen Throttled',
-            body: 'Facility queue reached 22 orders. Switched status to BUSY automatically.',
-            timestamp: new Date(Date.now() - 15 * 60 * 1000).toISOString(),
-            data: { type: 'KITCHEN_ALERT', kitchenId: 'k-hyd-01' },
-            read: false,
-          },
-          {
-            id: 'notif-2',
-            title: 'SLA Delay Escalation: #MAC-2026-00125',
-            body: 'Delivery partner reassignment recommended. Prep time exceeded 18 mins.',
-            timestamp: new Date(Date.now() - 45 * 60 * 1000).toISOString(),
-            data: { type: 'ORDER_DELAY', orderId: 'MAC-2026-00125' },
-            read: true,
-          },
-          {
-            id: 'notif-3',
-            title: 'Weekly Payout Settlement Credited',
-            body: '₹6,48,200.00 bank UTR settlement verified by Razorpay gateway.',
-            timestamp: new Date(Date.now() - 120 * 60 * 1000).toISOString(),
-            data: { type: 'SETTLEMENT', amount: 64820000 },
-            read: true,
-          },
-        ];
-      }
+      if (!data) return [];
       return JSON.parse(data);
     } catch (e) {
       return [];

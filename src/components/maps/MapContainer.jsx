@@ -14,7 +14,7 @@ import { MapPin, Navigation, Compass, Layers } from 'lucide-react';
 export function MapContainer({
   markers = [],
   onMarkerClick,
-  title = 'Simulated Telemetry Map',
+  title = 'Live Telemetry Map',
   height = 480,
   legend = [],
 }) {
@@ -49,7 +49,7 @@ export function MapContainer({
         {/* Map Header Overlay */}
         <div className={styles.mapHeaderOverlay}>
           <Compass size={16} color="var(--pink-500, #FF2B85)" />
-          <span>{title} (Simulated GPS)</span>
+          <span>{title}</span>
         </div>
 
         {/* Markers */}

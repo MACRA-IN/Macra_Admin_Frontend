@@ -1,14 +1,9 @@
 import { io } from 'socket.io-client';
-import { mockEventBus } from './mockEventBus';
-import { API_BASE_URL, IS_MOCK } from '../config/api';
+import { API_BASE_URL } from '../config/api';
 import { tokenStorage } from '../auth/tokenStorage';
 
 /**
- * Realtime client.
- *   Mock mode (EXPO_PUBLIC_USE_MOCK=true): local simulated events.
- *   Real mode: Socket.IO to the Macra server (same origin as the API, path /socket.io), authenticated
- *   with the staff access token. Admin roles join the "org" room and receive every order event.
- *
+ * Realtime client (Socket.IO to the Macra server, authenticated with the staff access token).
  * Server events (order:created | order:paid | order:updated | order:cancelled) are re-emitted
  * under their own names and as 'order.status_changed' for screens using the older channel name.
  */
@@ -25,7 +20,6 @@ function socketOrigin() {
 
 class RealtimeClient {
   constructor() {
-    this.isMock = IS_MOCK;
     this.socket = null;
     this.listeners = new Map(); // channel -> Set<callback>
   }
@@ -43,10 +37,6 @@ class RealtimeClient {
   }
 
   connect() {
-    if (this.isMock) {
-      mockEventBus.start();
-      return;
-    }
     if (this.socket || !tokenStorage.getAccessToken()) return;
     this.socket = io(socketOrigin(), {
       transports: ['websocket', 'polling'],
@@ -66,19 +56,12 @@ class RealtimeClient {
   }
 
   subscribe(channel, callback) {
-    if (this.isMock) {
-      return mockEventBus.on(channel, callback);
-    }
     if (!this.listeners.has(channel)) this.listeners.set(channel, new Set());
     this.listeners.get(channel).add(callback);
     return () => this.listeners.get(channel)?.delete(callback);
   }
 
   disconnect() {
-    if (this.isMock) {
-      mockEventBus.stop();
-      return;
-    }
     if (this.socket) {
       this.socket.removeAllListeners();
       this.socket.disconnect();

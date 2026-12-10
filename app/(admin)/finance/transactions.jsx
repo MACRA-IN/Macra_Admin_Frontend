@@ -77,8 +77,8 @@ export default function TransactionsLedgerPage() {
                 <td style={{ padding: '12px 16px', color: 'var(--pink-700)', fontWeight: 600 }}>{tx.orderId}</td>
                 <td style={{ padding: '12px 16px' }}>{tx.customerName}</td>
                 <td style={{ padding: '12px 16px', fontWeight: 600 }}>{formatCurrency(tx.grossPaise)}</td>
-                <td style={{ padding: '12px 16px', color: 'var(--text-muted)' }}>{formatCurrency(tx.gatewayFeePaise)}</td>
-                <td style={{ padding: '12px 16px', fontWeight: 700, color: 'var(--success)' }}>{formatCurrency(tx.netPaise)}</td>
+                <td style={{ padding: '12px 16px', color: 'var(--text-muted)' }}>{tx.gatewayFeePaise == null ? '—' : formatCurrency(tx.gatewayFeePaise)}</td>
+                <td style={{ padding: '12px 16px', fontWeight: 700, color: 'var(--success)' }}>{tx.netPaise == null ? '—' : formatCurrency(tx.netPaise)}</td>
                 <td style={{ padding: '12px 16px' }}>
                   <StatusBadge variant={tx.paymentStatus === 'CAPTURED' ? 'success' : 'info'}>
                     {tx.paymentStatus}

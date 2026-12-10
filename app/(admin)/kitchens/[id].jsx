@@ -151,43 +151,35 @@ export default function KitchenDetailPage() {
         {/* Tab 1: Overview with Bklit UI Charts */}
         {activeTab === 'Overview' && (
           <div style={{ display: 'flex', flexDirection: 'column', gap: '20px' }}>
-            {/* Top Stat Cards with Edge-to-Edge Sparklines */}
+            {/* Top Stat Cards */}
             <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(240px, 1fr))', gap: '16px' }}>
               <BklitStatCard
                 title="Active Prep Orders"
-                value={`${kitchen.activeOrdersCount || 0} batches`}
-                trend={8.4}
-                periodLabel="In production kitchen"
+                value={String(kitchen.activeOrdersCount ?? 0)}
+                periodLabel="In kitchen queue"
                 color="var(--chart-1, #FF2B85)"
                 icon={<ShoppingBag size={18} />}
-                sparklineData={[{ val: 8 }, { val: 12 }, { val: 10 }, { val: 15 }, { val: 14 }]}
               />
               <BklitStatCard
-                title="Average Prep Time"
-                value="14.8 mins"
-                trend={-5.2}
-                periodLabel="Target SLA: 18.0 mins"
+                title="Low Stock Alerts"
+                value={String(kitchen.lowStockAlertsCount ?? 0)}
+                periodLabel="Items at/below reorder level"
                 color="var(--chart-3, #10B981)"
-                icon={<Clock size={18} />}
-                sparklineData={[{ val: 18 }, { val: 16.5 }, { val: 15.2 }, { val: 14.8 }]}
+                icon={<AlertTriangle size={18} />}
               />
               <BklitStatCard
-                title="Today's Hub Revenue"
-                value="₹81,000"
-                trend={12.6}
-                periodLabel="162 delivered orders"
+                title="7-Day Hub Revenue"
+                value={formatCurrency((kitchen.analytics?.weeklyRevenue || []).reduce((sum, d) => sum + (d.revenue || 0), 0))}
+                periodLabel={`${(kitchen.analytics?.weeklyRevenue || []).reduce((sum, d) => sum + (d.orders || 0), 0)} orders (7d)`}
                 color="var(--chart-2, #3B82F6)"
                 icon={<TrendingUp size={18} />}
-                sparklineData={[{ val: 42 }, { val: 48 }, { val: 62 }, { val: 74 }, { val: 81 }]}
               />
               <BklitStatCard
-                title="Operating Capacity"
-                value={`${Math.round(((kitchen.activeOrdersCount || 14) / (kitchen.capacityPerHour || 80)) * 100)}%`}
-                trend={2.1}
-                periodLabel={`Max: ${kitchen.capacityPerHour || 80} orders/hr`}
+                title="Assigned Staff"
+                value={String((kitchen.staff || []).length)}
+                periodLabel={`${(kitchen.staff || []).filter((s) => s.status === 'ON_DUTY').length} active`}
                 color="var(--chart-4, #F59E0B)"
-                icon={<Zap size={18} />}
-                sparklineData={[{ val: 55 }, { val: 68 }, { val: 74 }, { val: 82 }]}
+                icon={<Users size={18} />}
               />
             </div>
 
@@ -238,7 +230,7 @@ export default function KitchenDetailPage() {
                   nameKey="name"
                   valueKey="value"
                   centerLabel="Categories"
-                  centerValue={kitchen.analytics?.categoryDistribution?.length || 4}
+                  centerValue={kitchen.analytics?.categoryDistribution?.length || 0}
                   valueFormatter={(val) => `${val}%`}
                   height={220}
                   innerRadius={50}
@@ -413,11 +405,11 @@ export default function KitchenDetailPage() {
               {kitchen.productionBatches?.map((batch) => (
                 <div key={batch.id} style={{ padding: '14px', border: '1px solid var(--border)', borderRadius: '8px', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
                   <div>
-                    <div style={{ fontWeight: 600 }}>{batch.recipe}</div>
-                    <div style={{ fontSize: '12px', color: 'var(--text-muted)', marginTop: '2px' }}>Batch #{batch.id} • Target: {batch.targetPortions} portions</div>
+                    <div style={{ fontWeight: 600 }}>{batch.recipe || batch.id}</div>
+                    <div style={{ fontSize: '12px', color: 'var(--text-muted)', marginTop: '2px' }}>Batch #{batch.id}</div>
                   </div>
                   <div style={{ display: 'flex', alignItems: 'center', gap: '16px' }}>
-                    <span style={{ fontWeight: 600 }}>{batch.completedPortions} / {batch.targetPortions}</span>
+                    <span style={{ fontWeight: 600 }}>{batch.quantityRemaining ?? 0} / {batch.quantityPrepared ?? 0}</span>
                     <StatusBadge variant={batch.status === 'COMPLETED' ? 'success' : 'primary'}>
                       {batch.status}
                     </StatusBadge>

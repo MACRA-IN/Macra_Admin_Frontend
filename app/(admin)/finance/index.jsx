@@ -52,25 +52,23 @@ export default function FinanceOverviewPage() {
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: '16px' }}>
         <KpiCard
           title="Gross Order Value (GOV)"
-          value={formatCurrency(summary?.grossOrderValuePaise || 0)}
-          delta={12.4}
-          periodLabel="vs last week"
+          value={formatCurrency(summary?.grossOrderValuePaise ?? 0)}
+          periodLabel={`${summary?.capturedOrdersCount ?? 0} captured orders`}
         />
         <KpiCard
           title="Promotional Discounts"
-          value={formatCurrency(summary?.totalDiscountsPaise || 0)}
-          periodLabel="Funded by Macra"
+          value={formatCurrency(summary?.totalDiscountsPaise ?? 0)}
+          periodLabel="Coupons absorbed"
         />
         <KpiCard
           title="Processed Refunds"
-          value={formatCurrency(summary?.customerRefundsPaise || 0)}
-          periodLabel="Razorpay instant refunds"
+          value={formatCurrency(summary?.customerRefundsPaise ?? 0)}
+          periodLabel="Razorpay refunds"
         />
         <KpiCard
           title="Net Bank Settlement"
-          value={formatCurrency(summary?.bankSettlementReceivedPaise || 0)}
-          delta={8.9}
-          periodLabel="T+2 Payout credited"
+          value={summary?.bankSettlementReceivedPaise == null ? 'Not synced' : formatCurrency(summary.bankSettlementReceivedPaise)}
+          periodLabel={summary?.discrepanciesCount ? `${summary.discrepanciesCount} discrepancy` : 'Gateway settlement feed'}
         />
       </div>
 

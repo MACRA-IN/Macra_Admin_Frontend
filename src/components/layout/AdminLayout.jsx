@@ -2,7 +2,6 @@ import React, { useState } from 'react';
 import styles from './AdminLayout.module.css';
 import { Sidebar } from './Sidebar';
 import { Topbar } from './Topbar';
-import { SampleDataBanner } from '../common/SampleDataBanner';
 
 export function AdminLayout({ children, pageTitle }) {
   const [isSidebarCollapsed, setIsSidebarCollapsed] = useState(false);
@@ -18,7 +17,6 @@ export function AdminLayout({ children, pageTitle }) {
       />
 
       <div className={styles.contentWrapper}>
-        <SampleDataBanner />
         <Topbar
           pageTitle={pageTitle}
           onToggleMobileSidebar={() => setIsMobileSidebarOpen(!isMobileSidebarOpen)}

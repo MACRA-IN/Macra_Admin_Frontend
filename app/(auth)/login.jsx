@@ -15,9 +15,7 @@ import {
   RotateCcw,
 } from 'lucide-react';
 
-// Mock mode keeps the 6-digit demo OTP; the real staff auth service issues 4-digit codes.
-const IS_MOCK = process.env.EXPO_PUBLIC_USE_MOCK !== 'false';
-const OTP_LENGTH = IS_MOCK ? 6 : 4;
+const OTP_LENGTH = 4;
 const emptyOtp = () => Array(OTP_LENGTH).fill('');
 
 export default function LoginPage() {
@@ -26,7 +24,7 @@ export default function LoginPage() {
 
   // Phone OTP Flow States: 'PHONE_INPUT' or 'OTP_INPUT'
   const [phoneStep, setPhoneStep] = useState('PHONE_INPUT');
-  const [phone, setPhone] = useState(IS_MOCK ? '9876543210' : '');
+  const [phone, setPhone] = useState('');
   const [otpDigits, setOtpDigits] = useState(emptyOtp);
   const [timerSeconds, setTimerSeconds] = useState(30);
   const [isTimerActive, setIsTimerActive] = useState(false);
@@ -127,13 +125,6 @@ export default function LoginPage() {
     if (otpRefs.current[focusIndex]) {
       otpRefs.current[focusIndex].focus();
     }
-  };
-
-  // Quick Fill Demo OTP
-  const handleQuickFillDemoOtp = () => {
-    setOtpDigits(['1', '2', '3', '4', '5', '6']);
-    setError('');
-    if (otpRefs.current[5]) otpRefs.current[5].focus();
   };
 
   // Step 2: Verify OTP & Sign In
@@ -285,21 +276,6 @@ export default function LoginPage() {
                 </div>
               </div>
 
-              {/* Mock Mode Developer Tip */}
-              {IS_MOCK && (
-              <div className={styles.demoCard}>
-                <div className={styles.demoCardHeader}>
-                  <span style={{ display: 'inline-flex', alignItems: 'center', gap: '6px' }}>
-                    <KeyRound size={13} />
-                    <span>Demo credentials</span>
-                  </span>
-                </div>
-                <div>
-                  Default account: <strong>+91 98765 43210</strong> (verification OTP is <strong>123456</strong>)
-                </div>
-              </div>
-              )}
-
               <Button
                 type="submit"
                 variant="primary"
@@ -377,16 +353,6 @@ export default function LoginPage() {
                     </button>
                   )}
                 </div>
-
-                {IS_MOCK && (
-                  <button
-                    type="button"
-                    className={styles.quickFillBtn}
-                    onClick={handleQuickFillDemoOtp}
-                  >
-                    Fill Demo OTP (123456)
-                  </button>
-                )}
               </div>
 
               <Button

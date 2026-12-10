@@ -1,8 +1,7 @@
 import { apiClient } from '../client';
 
 /**
- * Stage B Orders API Client
- * Signature mirrors src/services/mock/orders.mock.js exactly
+ * Orders API Client
  */
 export const ordersApiService = {
   getOrders: (params) => apiClient.get('/orders', { params }),

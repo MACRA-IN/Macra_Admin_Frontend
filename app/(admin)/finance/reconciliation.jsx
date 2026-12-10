@@ -20,7 +20,7 @@ export default function ReconciliationPage() {
   });
 
   const summary = data?.data;
-  const [resolvedDiscrepancy, setResolvedDiscrepancy] = useState(false);
+  const discrepancies = summary?.discrepancies || [];
 
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: '24px' }}>
@@ -34,8 +34,8 @@ export default function ReconciliationPage() {
               <h1 style={{ fontSize: '24px', fontWeight: 700, color: 'var(--text-strong)' }}>
                 6-Way Automated Reconciliation
               </h1>
-              <span style={{ fontSize: '11px', backgroundColor: 'var(--warning-bg)', color: '#92400E', padding: '2px 8px', borderRadius: '4px', fontWeight: 700 }}>
-                PENDING FINANCE APPROVAL
+              <span style={{ fontSize: '11px', backgroundColor: discrepancies.length > 0 ? 'var(--warning-bg)' : 'var(--success-bg, #ECFDF5)', color: discrepancies.length > 0 ? '#92400E' : '#065F46', padding: '2px 8px', borderRadius: '4px', fontWeight: 700 }}>
+                {discrepancies.length > 0 ? `${discrepancies.length} DISCREPANCY` : 'NO DISCREPANCIES'}
               </span>
             </div>
             <p style={{ fontSize: '14px', color: 'var(--text-muted)' }}>
@@ -45,9 +45,10 @@ export default function ReconciliationPage() {
         </div>
       </div>
 
-      {/* Discrepancy Highlight Card */}
-      {!resolvedDiscrepancy && (
+      {/* Live Discrepancy Highlights from Backend */}
+      {discrepancies.map((disc) => (
         <div
+          key={disc.id}
           style={{
             backgroundColor: 'var(--warning-bg)',
             border: '1px solid #FDE68A',
@@ -64,26 +65,16 @@ export default function ReconciliationPage() {
             </div>
             <div>
               <div style={{ fontWeight: 700, fontSize: '15px', color: '#92400E' }}>
-                Discrepancy Flagged: Order #MAC-2026-00118 Delivered with Delayed Webhook
+                Order #{disc.orderId}: {disc.type} ({formatCurrency(disc.amountPaise || 0)})
               </div>
               <p style={{ fontSize: '13px', color: '#78350F', marginTop: '4px' }}>
-                Order was handed over by Raider R-102, but Razorpay webhook event `payment.captured` arrived with latency. Auto-reconciliation flag raised.
+                {disc.description}
               </p>
             </div>
           </div>
-
-          <Button
-            size="sm"
-            variant="secondary"
-            onClick={() => {
-              setResolvedDiscrepancy(true);
-              addToast({ type: 'success', title: 'Reconciliation Cleared', message: 'Discrepancy marked as resolved.' });
-            }}
-          >
-            Mark Reconciled
-          </Button>
+          <StatusBadge variant="warning">{disc.status}</StatusBadge>
         </div>
-      )}
+      ))}
 
       {/* 6-Way Comparison Ledger */}
       <div style={{ backgroundColor: 'var(--surface)', border: '1px solid var(--border)', borderRadius: 'var(--radius-lg)', overflow: 'hidden' }}>
@@ -170,10 +161,12 @@ export default function ReconciliationPage() {
                 Net UTR transfer credited to Macra Corporate HDFC Bank Account (T+2)
               </td>
               <td style={{ padding: '14px 16px', textAlign: 'right', fontWeight: 800, color: 'var(--pink-700)', fontSize: '16px' }}>
-                {formatCurrency(summary?.bankSettlementReceivedPaise || 0)}
+                {summary?.bankSettlementReceivedPaise == null ? 'Not synced' : formatCurrency(summary.bankSettlementReceivedPaise)}
               </td>
               <td style={{ padding: '14px 16px', textAlign: 'center' }}>
-                <StatusBadge variant="success">SETTLED</StatusBadge>
+                <StatusBadge variant={summary?.bankSettlementReceivedPaise == null ? 'muted' : 'success'}>
+                  {summary?.bankSettlementReceivedPaise == null ? 'PENDING SYNC' : 'SETTLED'}
+                </StatusBadge>
               </td>
             </tr>
           </tbody>

@@ -1,31 +1,54 @@
-import { describe, it, expect } from 'vitest';
-import { pricingMockService } from '../../src/services/mock/pricing.mock';
+import { describe, it, expect, vi, afterEach } from 'vitest';
+import { apiClient } from '../../src/services/client';
+import { pricingApiService } from '../../src/services/api/people.api';
 
-describe('Pricing & Coupon Validation Engine', () => {
-  it('applies percentage discount with cap', async () => {
-    // WELCOME50: 50% off, min 29900 paise, max 15000 paise
-    const res = await pricingMockService.validateCoupon({
-      code: 'WELCOME50',
-      cartTotalPaise: 40000, // ₹400.00
+afterEach(() => {
+  vi.restoreAllMocks();
+});
+
+describe('Pricing & Coupon Validation API Service', () => {
+  it('posts coupon validation payload and returns server discount', async () => {
+    const postSpy = vi.spyOn(apiClient, 'post').mockResolvedValue({
+      data: { valid: true, discountPaise: 15000, message: 'Applied' },
     });
 
+    const res = await pricingApiService.validateCoupon({
+      code: 'WELCOME50',
+      cartTotalPaise: 40000,
+      priorOrders: 0,
+      deliveryFeePaise: 0,
+    });
+
+    expect(postSpy).toHaveBeenCalledWith('/coupons/test', {
+      code: 'WELCOME50',
+      cartTotalPaise: 40000,
+      priorOrders: 0,
+      deliveryFeePaise: 0,
+    });
     expect(res.valid).toBe(true);
-    // 50% of 40000 is 20000, capped at 15000 paise
     expect(res.discountPaise).toBe(15000);
   });
 
-  it('rejects coupon when below minimum order threshold', async () => {
-    const res = await pricingMockService.validateCoupon({
+  it('returns invalid state when server rejects below minimum threshold', async () => {
+    vi.spyOn(apiClient, 'post').mockResolvedValue({
+      data: { valid: false, discountPaise: 0, message: 'Minimum order amount not met' },
+    });
+
+    const res = await pricingApiService.validateCoupon({
       code: 'WELCOME50',
-      cartTotalPaise: 15000, // ₹150.00 (below 29900)
+      cartTotalPaise: 15000,
     });
 
     expect(res.valid).toBe(false);
     expect(res.message).toContain('Minimum order');
   });
 
-  it('rejects unknown or invalid coupon code', async () => {
-    const res = await pricingMockService.validateCoupon({
+  it('returns invalid state for unknown coupon code', async () => {
+    vi.spyOn(apiClient, 'post').mockResolvedValue({
+      data: { valid: false, discountPaise: 0, message: 'Invalid or expired coupon' },
+    });
+
+    const res = await pricingApiService.validateCoupon({
       code: 'INVALIDCODE999',
       cartTotalPaise: 50000,
     });
@@ -34,4 +57,3 @@ describe('Pricing & Coupon Validation Engine', () => {
     expect(res.message).toContain('Invalid or expired');
   });
 });
-

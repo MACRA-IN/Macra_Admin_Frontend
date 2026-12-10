@@ -1,9 +1,8 @@
 import React, { useState } from 'react';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { Button } from '../../../src/components/common/Button';
-import { StatusBadge } from '../../../src/components/common/StatusBadge';
-import { useToast } from '../../../src/components/common/Toast';
-import { ArrowLeft, Save, ShieldCheck } from 'lucide-react';
+import { NotConnectedNotice } from '../../../src/components/common/NotConnectedNotice';
+import { ArrowLeft } from 'lucide-react';
 
 const MODULES = [
   'dashboard',
@@ -28,38 +27,8 @@ const ACTIONS = ['view', 'create', 'edit', 'approve', 'publish', 'refund', 'expo
 export default function UserPermissionsPage() {
   const { id } = useLocalSearchParams();
   const router = useRouter();
-  const { addToast } = useToast();
 
-  // Initial dummy state for permissions
-  const [matrix, setMatrix] = useState(() => {
-    const initial = {};
-    MODULES.forEach((mod) => {
-      initial[mod] = ['view'];
-      if (['orders', 'kitchens', 'catalog'].includes(mod)) {
-        initial[mod].push('edit');
-      }
-    });
-    return initial;
-  });
-
-  const toggleAction = (module, action) => {
-    const currentActions = matrix[module] || [];
-    const exists = currentActions.includes(action);
-    const updated = exists
-      ? currentActions.filter((a) => a !== action)
-      : [...currentActions, action];
-
-    setMatrix({ ...matrix, [module]: updated });
-  };
-
-  const handleSave = () => {
-    addToast({
-      type: 'success',
-      title: 'Permissions Updated',
-      message: 'Granular permissions updated. User permVersion incremented.',
-    });
-    router.back();
-  };
+  const [matrix] = useState({});
 
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: '24px' }}>
@@ -77,15 +46,12 @@ export default function UserPermissionsPage() {
             </p>
           </div>
         </div>
-
-        <Button
-          variant="primary"
-          leftIcon={<Save size={16} />}
-          onClick={handleSave}
-        >
-          Save Permission Matrix
-        </Button>
       </div>
+
+      <NotConnectedNotice
+        feature="Per-account permission overrides"
+        detail="Admin permissions are enforced server-side by role (SUPER_ADMIN / ORGANIZATION_ADMIN). Per-account matrix editing is not connected to a backend endpoint yet."
+      />
 
       <div style={{ backgroundColor: 'var(--surface)', border: '1px solid var(--border)', borderRadius: 'var(--radius-lg)', overflowX: 'auto' }}>
         <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '13px' }}>
@@ -111,9 +77,9 @@ export default function UserPermissionsPage() {
                     <td key={act} style={{ padding: '12px 10px', textAlign: 'center' }}>
                       <input
                         type="checkbox"
-                        checked={isChecked}
-                        onChange={() => toggleAction(mod, act)}
-                        style={{ cursor: 'pointer', width: '16px', height: '16px', accentColor: 'var(--pink-500)' }}
+                        checked={!!isChecked}
+                        disabled
+                        style={{ width: '16px', height: '16px', accentColor: 'var(--pink-500)' }}
                       />
                     </td>
                   );

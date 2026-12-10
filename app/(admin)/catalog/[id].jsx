@@ -1,8 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
-import { catalogService } from '../../../src/services';
-import { mockCategories, mockKitchens } from '../../../src/services/mock/mockStore';
+import { catalogService, kitchensService } from '../../../src/services';
 import { Button } from '../../../src/components/common/Button';
 import { Input } from '../../../src/components/forms/Input';
 import { Select } from '../../../src/components/forms/Select';
@@ -26,11 +25,23 @@ export default function EditDishPage() {
     enabled: !!id,
   });
 
+  const { data: categoriesRes } = useQuery({
+    queryKey: ['categoriesList'],
+    queryFn: () => catalogService.getCategories(),
+  });
+  const categories = categoriesRes?.data || [];
+
+  const { data: kitchensRes } = useQuery({
+    queryKey: ['kitchensList'],
+    queryFn: () => kitchensService.getKitchens(),
+  });
+  const kitchens = kitchensRes?.data || [];
+
   const dish = dishData?.data;
 
   // Form State
   const [name, setName] = useState('');
-  const [categoryId, setCategoryId] = useState('cat-1');
+  const [categoryId, setCategoryId] = useState('');
   const [description, setDescription] = useState('');
   const [imageUrl, setImageUrl] = useState('');
   const [basePriceRupees, setBasePriceRupees] = useState('');
@@ -51,7 +62,7 @@ export default function EditDishPage() {
   useEffect(() => {
     if (dish) {
       setName(dish.name || '');
-      setCategoryId(dish.categoryId || 'cat-1');
+      setCategoryId(dish.categoryId || '');
       setDescription(dish.description || '');
       setImageUrl(dish.images?.[0] || '');
       setBasePriceRupees(String((dish.basePrice || 0) / 100));
@@ -77,9 +88,9 @@ export default function EditDishPage() {
       const payload = {
         name,
         categoryId,
-        categoryName: mockCategories.find((c) => c.id === categoryId)?.name || 'Macro Bowls',
+        categoryName: categories.find((c) => c.id === categoryId)?.name || '',
         description,
-        images: [imageUrl],
+        ...(imageUrl.trim() ? { images: [imageUrl.trim()] } : {}),
         basePrice: Math.round(parseFloat(basePriceRupees || '0') * 100),
         taxRatePercent: parseFloat(taxRatePercent || '5'),
         status,
@@ -150,9 +161,13 @@ export default function EditDishPage() {
             <div style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
               <Input label="Dish Name" value={name} onChange={(e) => setName(e.target.value)} />
               <Select label="Category" value={categoryId} onChange={(e) => setCategoryId(e.target.value)}>
-                {mockCategories.map((c) => (
-                  <option key={c.id} value={c.id}>{c.name}</option>
-                ))}
+                {categories.length === 0 ? (
+                  <option value={categoryId || ''}>{categoryId || 'No categories loaded'}</option>
+                ) : (
+                  categories.map((c) => (
+                    <option key={c.id} value={c.id}>{c.name}</option>
+                  ))
+                )}
               </Select>
               <Textarea label="Description" rows={3} value={description} onChange={(e) => setDescription(e.target.value)} />
             </div>
@@ -185,11 +200,16 @@ export default function EditDishPage() {
           <div style={{ backgroundColor: 'var(--surface)', padding: '20px', borderRadius: 'var(--radius-lg)', border: '1px solid var(--border)' }}>
             <h2 style={{ fontSize: '16px', fontWeight: 600, marginBottom: '16px' }}>Kitchen Availability</h2>
             <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
-              {mockKitchens.map((k) => (
+              {kitchens.length === 0 && (
+                <div style={{ fontSize: '13px', color: 'var(--text-muted)' }}>
+                  No cloud kitchens loaded from backend.
+                </div>
+              )}
+              {kitchens.map((k) => (
                 <div key={k.id} style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '8px 0', borderBottom: '1px solid var(--border)' }}>
                   <div>
                     <div style={{ fontSize: '13px', fontWeight: 600 }}>{k.name}</div>
-                    <div style={{ fontSize: '11px', color: 'var(--text-muted)' }}>{k.cityName}</div>
+                    <div style={{ fontSize: '11px', color: 'var(--text-muted)' }}>{k.cityName || k.address || k.id}</div>
                   </div>
                   <Switch
                     checked={!!kitchenAvailability[k.id]}

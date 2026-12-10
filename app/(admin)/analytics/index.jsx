@@ -19,17 +19,11 @@ import {
   Cell,
 } from 'recharts';
 
-const CATEGORY_SHARE = [
-  { name: 'Macro Bowls', value: 44, color: '#FF2B85' },
-  { name: 'Salads', value: 24, color: '#FF5FA3' },
-  { name: 'Wraps', value: 16, color: '#FF9CC8' },
-  { name: 'Keto Specials', value: 10, color: '#BA0F5E' },
-  { name: 'Beverages', value: 6, color: '#8C0B47' },
-];
+const PIE_COLORS = ['#FF2B85', '#FF5FA3', '#FF9CC8', '#BA0F5E', '#8C0B47'];
 
 export default function AnalyticsPage() {
   const { activeCityId } = useAuth();
-  const [period, setPeriod] = useState('30d');
+  const [period] = useState('7d');
 
   const { data } = useQuery({
     queryKey: ['analyticsData', activeCityId, period],
@@ -38,10 +32,24 @@ export default function AnalyticsPage() {
 
   const metrics = data?.data;
 
+  const categoryBuckets = new Map();
+  for (const dish of metrics?.trendingDishes || []) {
+    const label = dish.categoryName || 'Uncategorized';
+    categoryBuckets.set(label, (categoryBuckets.get(label) || 0) + (dish.unitsSold || 0));
+  }
+  const totalUnits = [...categoryBuckets.values()].reduce((sum, v) => sum + v, 0);
+  const categoryShare = [...categoryBuckets].map(([name, units], idx) => ({
+    name,
+    units,
+    value: totalUnits > 0 ? Math.round((units / totalUnits) * 100) : 0,
+    color: PIE_COLORS[idx % PIE_COLORS.length],
+  }));
+
   const handleExport = () => {
-    exportToCsv('macra-sales-analytics', CATEGORY_SHARE, [
-      { key: 'name', label: 'Category' },
-      { key: 'value', label: 'Share (%)' },
+    exportToCsv('macra-sales-analytics', metrics?.revenueTrend || [], [
+      { key: 'name', label: 'Day' },
+      { key: 'revenue', label: 'Revenue (Paise)' },
+      { key: 'orders', label: 'Orders' },
     ]);
   };
 
@@ -88,34 +96,42 @@ export default function AnalyticsPage() {
           <h2 style={{ fontSize: '16px', fontWeight: 600, marginBottom: '16px' }}>
             Category Revenue Share (%)
           </h2>
-          <div style={{ width: '100%', height: '240px' }}>
-            <ResponsiveContainer width="100%" height="100%">
-              <PieChart>
-                <Pie
-                  data={CATEGORY_SHARE}
-                  cx="50%"
-                  cy="50%"
-                  innerRadius={60}
-                  outerRadius={90}
-                  paddingAngle={4}
-                  dataKey="value"
-                >
-                  {CATEGORY_SHARE.map((entry, index) => (
-                    <Cell key={`cell-${index}`} fill={entry.color} />
-                  ))}
-                </Pie>
-                <Tooltip />
-              </PieChart>
-            </ResponsiveContainer>
+          <div style={{ width: '100%', height: '240px', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+            {categoryShare.length > 0 ? (
+              <ResponsiveContainer width="100%" height="100%">
+                <PieChart>
+                  <Pie
+                    data={categoryShare}
+                    cx="50%"
+                    cy="50%"
+                    innerRadius={60}
+                    outerRadius={90}
+                    paddingAngle={4}
+                    dataKey="value"
+                  >
+                    {categoryShare.map((entry, index) => (
+                      <Cell key={`cell-${index}`} fill={entry.color} />
+                    ))}
+                  </Pie>
+                  <Tooltip />
+                </PieChart>
+              </ResponsiveContainer>
+            ) : (
+              <span style={{ fontSize: '13px', color: 'var(--text-muted)' }}>
+                No category sales recorded yet.
+              </span>
+            )}
           </div>
-          <div style={{ display: 'flex', justifyContent: 'center', gap: '16px', flexWrap: 'wrap', fontSize: '12px', marginTop: '8px' }}>
-            {CATEGORY_SHARE.map((c) => (
-              <div key={c.name} style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
-                <div style={{ width: '8px', height: '8px', borderRadius: '50%', backgroundColor: c.color }} />
-                <span>{c.name} ({c.value}%)</span>
-              </div>
-            ))}
-          </div>
+          {categoryShare.length > 0 && (
+            <div style={{ display: 'flex', justifyContent: 'center', gap: '16px', flexWrap: 'wrap', fontSize: '12px', marginTop: '8px' }}>
+              {categoryShare.map((c) => (
+                <div key={c.name} style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
+                  <div style={{ width: '8px', height: '8px', borderRadius: '50%', backgroundColor: c.color }} />
+                  <span>{c.name} ({c.value}%)</span>
+                </div>
+              ))}
+            </div>
+          )}
         </div>
       </div>
     </div>
