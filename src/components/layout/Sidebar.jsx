@@ -1,7 +1,9 @@
 import React from 'react';
 import styles from './Sidebar.module.css';
 import { Link, usePathname } from 'expo-router';
+import { useQuery } from '@tanstack/react-query';
 import { useAuth } from '../../auth/AuthContext';
+import { dashboardService } from '../../services';
 import { NAVIGATION_GROUPS } from '../../config/navigation';
 import {
   LayoutDashboard,
@@ -43,7 +45,22 @@ const ICON_MAP = {
 
 export function Sidebar({ isCollapsed, onToggleCollapse, isMobileOpen, onCloseMobile }) {
   const pathname = usePathname();
-  const { can } = useAuth();
+  const { can, isAuthenticated, activeCityId } = useAuth();
+
+  const { data: metricsData } = useQuery({
+    queryKey: ['dashboardMetrics', activeCityId],
+    queryFn: () => dashboardService.getMetrics(activeCityId),
+    enabled: !!isAuthenticated,
+  });
+
+  const metrics = metricsData?.data;
+  const activeOrdersCount = (metrics?.statusFunnel || [])
+    .filter((s) => ['Placed', 'Preparing', 'Out for Delivery'].includes(s.status))
+    .reduce((sum, s) => sum + (s.count || 0), 0);
+  const badgeCounts = {
+    activeOrdersCount,
+    openTicketsCount: metrics?.openTicketsCount ?? 0,
+  };
 
   return (
     <>
@@ -109,6 +126,8 @@ export function Sidebar({ isCollapsed, onToggleCollapse, isMobileOpen, onCloseMo
                         pathname === item.path ||
                         (item.path !== '/dashboard' && pathname?.startsWith(item.path));
 
+                      const badgeCount = item.badgeKey ? badgeCounts[item.badgeKey] || 0 : 0;
+
                       return (
                         <li key={item.path}>
                           <Link
@@ -119,9 +138,9 @@ export function Sidebar({ isCollapsed, onToggleCollapse, isMobileOpen, onCloseMo
                           >
                             <span>{ICON_MAP[item.icon] || <LayoutDashboard size={20} />}</span>
                             <span className={styles.navLinkText}>{item.label}</span>
-                            {item.badgeKey === 'activeOrdersCount' && (
+                            {badgeCount > 0 && (
                               <span className={`${styles.badge} ${isActive ? styles.badgeActive : ''}`}>
-                                12
+                                {badgeCount}
                               </span>
                             )}
                           </Link>
