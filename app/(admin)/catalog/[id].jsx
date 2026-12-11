@@ -83,39 +83,62 @@ export default function EditDishPage() {
     }
   }, [dish]);
 
+  const safeInt = (val) => {
+    const n = Number.parseInt(val || '0', 10);
+    return Number.isFinite(n) && n >= 0 ? n : 0;
+  };
+
   const updateMutation = useMutation({
     mutationFn: () => {
+      if (name.trim().length < 2) {
+        throw new Error('Dish name must be at least 2 characters.');
+      }
+      if (!categoryId) {
+        throw new Error('Please select a Meal Category.');
+      }
+      const priceRupees = Number.parseFloat(basePriceRupees || '0');
+      if (!Number.isFinite(priceRupees) || priceRupees < 0) {
+        throw new Error('Enter a valid base price in Rupees (0 or greater).');
+      }
+      const trimmedImage = imageUrl.trim();
+      if (trimmedImage && !/^https?:\/\//i.test(trimmedImage) && !/^data:image\//i.test(trimmedImage)) {
+        throw new Error('Image URL must start with https:// or http:// (or use Upload).');
+      }
+
       const payload = {
-        name,
+        name: name.trim(),
         categoryId,
-        categoryName: categories.find((c) => c.id === categoryId)?.name || '',
-        description,
-        ...(imageUrl.trim() ? { images: [imageUrl.trim()] } : {}),
-        basePrice: Math.round(parseFloat(basePriceRupees || '0') * 100),
-        taxRatePercent: parseFloat(taxRatePercent || '5'),
+        description: description.trim() || undefined,
+        ...(trimmedImage ? { images: [trimmedImage] } : {}),
+        basePrice: Math.round(priceRupees * 100),
         status,
         nutrition: {
-          calories: parseInt(calories || '0'),
-          protein: parseInt(protein || '0'),
-          carbs: parseInt(carbs || '0'),
-          fats: parseInt(fats || '0'),
-          fiber: parseInt(fiber || '0'),
+          calories: safeInt(calories),
+          protein: safeInt(protein),
+          carbs: safeInt(carbs),
+          fats: safeInt(fats),
+          fiber: safeInt(fiber),
         },
         ingredients,
         kitchenAvailability: Object.entries(kitchenAvailability).reduce((acc, [kId, isAvail]) => {
-          acc[kId] = { available: isAvail };
+          acc[kId] = { available: Boolean(isAvail) };
           return acc;
         }, {}),
       };
       return catalogService.updateDish(id, payload, `${user?.firstName} ${user?.lastName}`);
     },
     onSuccess: (res) => {
-      queryClient.invalidateQueries(['dishesList']);
-      queryClient.invalidateQueries(['dishDetail', id]);
+      queryClient.invalidateQueries({ queryKey: ['dishesList'] });
+      queryClient.invalidateQueries({ queryKey: ['dishDetail', id] });
       addToast({ type: 'success', title: 'Dish Updated', message: `${res.data.name} changes saved.` });
       router.back();
     },
-    onError: (err) => addToast({ type: 'danger', title: 'Update Failed', message: err.message }),
+    onError: (err) => {
+      const detail = Array.isArray(err?.details) && err.details[0]
+        ? `${err.details[0].field ? `${err.details[0].field}: ` : ''}${err.details[0].message}`
+        : null;
+      addToast({ type: 'danger', title: 'Update Failed', message: detail || err.message || 'Validation failed.' });
+    },
   });
 
   if (isLoading || !dish) {
@@ -182,7 +205,6 @@ export default function EditDishPage() {
                 <option value="DRAFT">Draft</option>
                 <option value="PENDING_REVIEW">Pending Review</option>
                 <option value="PUBLISHED">Published</option>
-                <option value="UNAVAILABLE">Unavailable</option>
               </Select>
             </div>
             <div style={{ display: 'grid', gridTemplateColumns: 'repeat(5, 1fr)', gap: '12px' }}>

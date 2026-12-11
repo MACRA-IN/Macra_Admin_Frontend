@@ -6,6 +6,7 @@ import { Topbar } from './Topbar';
 export function AdminLayout({ children, pageTitle }) {
   const [isSidebarCollapsed, setIsSidebarCollapsed] = useState(false);
   const [isMobileSidebarOpen, setIsMobileSidebarOpen] = useState(false);
+  const [refreshKey, setRefreshKey] = useState(0);
 
   return (
     <div className={styles.container}>
@@ -20,8 +21,9 @@ export function AdminLayout({ children, pageTitle }) {
         <Topbar
           pageTitle={pageTitle}
           onToggleMobileSidebar={() => setIsMobileSidebarOpen(!isMobileSidebarOpen)}
+          onRefresh={() => setRefreshKey((k) => k + 1)}
         />
-        <main className={styles.mainContent}>
+        <main key={refreshKey} className={styles.mainContent}>
           {children}
         </main>
       </div>

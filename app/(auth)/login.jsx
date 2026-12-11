@@ -266,7 +266,7 @@ export default function LoginPage() {
                     id="admin-phone-input"
                     type="tel"
                     className={styles.phoneNativeInput}
-                    placeholder="98765 43210"
+                    placeholder="Enter 10-digit mobile number"
                     value={phone}
                     onChange={handlePhoneChange}
                     maxLength={10}

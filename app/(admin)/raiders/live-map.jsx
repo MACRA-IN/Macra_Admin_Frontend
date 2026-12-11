@@ -1,5 +1,5 @@
-import React, { useState } from 'react';
-import { useQuery } from '@tanstack/react-query';
+import React, { useMemo, useState } from 'react';
+import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { useRouter } from 'expo-router';
 import { useAuth } from '../../../src/auth/AuthContext';
 import { raidersService, kitchensService, ordersService } from '../../../src/services';
@@ -8,11 +8,14 @@ import { StatusBadge } from '../../../src/components/common/StatusBadge';
 import { Button } from '../../../src/components/common/Button';
 import { Modal } from '../../../src/components/common/Modal';
 import { Input } from '../../../src/components/forms/Input';
+import { useToast } from '../../../src/components/common/Toast';
 import { RAIDER_STATUS_VARIANTS, RAIDER_STATUS_LABELS } from '../../../src/config/raiderStatus';
 import { Bike, Store, MapPin, Battery, Gauge, AlertTriangle, ArrowLeft, RefreshCw, CheckCircle2 } from 'lucide-react';
 
 export default function RaidersLiveMapPage() {
   const router = useRouter();
+  const queryClient = useQueryClient();
+  const { addToast } = useToast();
   const { activeCityId } = useAuth();
   const [selectedRaider, setSelectedRaider] = useState(null);
 
@@ -23,7 +26,20 @@ export default function RaidersLiveMapPage() {
   const { data: raidersData, refetch, isFetching } = useQuery({
     queryKey: ['liveRaiders', activeCityId],
     queryFn: () => raidersService.getRaiders(activeCityId),
-    refetchInterval: 5000, // Periodic telemetry poll
+    refetchInterval: 15000, // Periodic telemetry poll
+  });
+
+  const assignMutation = useMutation({
+    mutationFn: ({ orderId, raiderId }) =>
+      ordersService.reassignRaider(orderId, raiderId, 'Dispatched via Live Operations Map'),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['liveRaiders', activeCityId] });
+      addToast({ type: 'success', title: 'Rider Assigned', message: 'Order assigned successfully.' });
+      setIsAssignModalOpen(false);
+    },
+    onError: (err) => {
+      addToast({ type: 'error', title: 'Assignment Failed', message: err?.message || 'Could not assign order.' });
+    },
   });
 
   const { data: kitchensData } = useQuery({
@@ -43,6 +59,48 @@ export default function RaidersLiveMapPage() {
 
   // Filter out offline raiders from live map representation
   const activeLiveRaiders = raiders.filter((r) => r.status !== 'OFFLINE');
+
+  const mapBounds = useMemo(() => {
+    const pts = [];
+    kitchens.forEach((k) => {
+      const lat = Number(k.latitude ?? k.coordinates?.latitude);
+      const lng = Number(k.longitude ?? k.coordinates?.longitude);
+      if (Number.isFinite(lat) && Number.isFinite(lng)) pts.push([lat, lng]);
+    });
+    activeLiveRaiders.forEach((r) => {
+      const lat = Number(r.currentLocation?.latitude ?? r.latitude);
+      const lng = Number(r.currentLocation?.longitude ?? r.longitude);
+      if (Number.isFinite(lat) && Number.isFinite(lng)) pts.push([lat, lng]);
+    });
+    if (pts.length === 0) return { minLat: 17.38, maxLat: 17.50, minLng: 78.34, maxLng: 78.50 };
+    const lats = pts.map((p) => p[0]);
+    const lngs = pts.map((p) => p[1]);
+    return {
+      minLat: Math.min(...lats) - 0.01,
+      maxLat: Math.max(...lats) + 0.01,
+      minLng: Math.min(...lngs) - 0.01,
+      maxLng: Math.max(...lngs) + 0.01,
+    };
+  }, [kitchens, activeLiveRaiders]);
+
+  const projectCoords = (lat, lng, fallbackIdx) => {
+    const nLat = Number(lat);
+    const nLng = Number(lng);
+    if (!Number.isFinite(nLat) || !Number.isFinite(nLng)) {
+      return {
+        posX: 18 + ((fallbackIdx * 23) % 68),
+        posY: 22 + ((fallbackIdx * 27) % 62),
+      };
+    }
+    const lngSpan = Math.max(0.01, mapBounds.maxLng - mapBounds.minLng);
+    const latSpan = Math.max(0.01, mapBounds.maxLat - mapBounds.minLat);
+    const posX = 14 + ((nLng - mapBounds.minLng) / lngSpan) * 72;
+    const posY = 82 - ((nLat - mapBounds.minLat) / latSpan) * 64;
+    return {
+      posX: Math.max(10, Math.min(90, posX)),
+      posY: Math.max(12, Math.min(88, posY)),
+    };
+  };
 
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: '20px' }}>
@@ -86,7 +144,7 @@ export default function RaidersLiveMapPage() {
 
       {/* Main Map Canvas & Raider Panel */}
       <div style={{ display: 'grid', gridTemplateColumns: '2.4fr 1fr', gap: '20px', minHeight: '600px' }}>
-        {/* Interactive Simulated Map Canvas */}
+        {/* Live Interactive Leaflet Map Canvas */}
         <div
           style={{
             backgroundColor: '#E5E7EB',
@@ -95,8 +153,7 @@ export default function RaidersLiveMapPage() {
             position: 'relative',
             overflow: 'hidden',
             boxShadow: 'var(--shadow-card)',
-            backgroundImage: 'radial-gradient(#CBD5E1 1.5px, transparent 1.5px)',
-            backgroundSize: '24px 24px',
+            minHeight: '580px',
           }}
         >
           {/* Map Controls Overlay */}
@@ -130,108 +187,113 @@ export default function RaidersLiveMapPage() {
             </div>
           </div>
 
-          {/* Kitchen Facility Pins */}
-          {kitchens.map((k, index) => {
-            const posX = 20 + (index * 25) % 70;
-            const posY = 25 + (index * 30) % 65;
+          <iframe
+            title="Live Delivery Fleet Map"
+            style={{ width: '100%', height: '100%', minHeight: '580px', border: 'none', display: 'block' }}
+            srcDoc={`<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="utf-8" />
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body, #fleet-map { width: 100%; height: 100%; font-family: Inter, sans-serif; }
+    .pin-kitchen { width: 30px; height: 30px; border-radius: 50%; background: #FF2B85; color: #fff; border: 2px solid #fff; display:flex; align-items:center; justify-content:center; font-weight:700; font-size:12px; box-shadow:0 3px 10px rgba(255,43,133,0.4); }
+    .pin-rider { width: 32px; height: 32px; border-radius: 50%; background: #fff; color: #16A34A; border: 2.5px solid #16A34A; display:flex; align-items:center; justify-content:center; font-weight:800; font-size:11px; box-shadow:0 3px 10px rgba(0,0,0,0.2); }
+    .pin-rider.stale { border-color: #DC2626; color: #DC2626; }
+  </style>
+</head>
+<body>
+  <div id="fleet-map"></div>
+  <script>
+    (function() {
+      var kitchens = ${JSON.stringify(
+        kitchens
+          .map((k) => ({
+            id: k.id,
+            name: k.name,
+            lat: Number(k.latitude ?? k.coordinates?.latitude),
+            lng: Number(k.longitude ?? k.coordinates?.longitude),
+          }))
+          .filter((k) => Number.isFinite(k.lat) && Number.isFinite(k.lng))
+      ).replace(/</g, '\\u003c')};
+      var riders = ${JSON.stringify(
+        activeLiveRaiders
+          .map((r) => ({
+            id: r.id,
+            name: r.name,
+            stale: Boolean(r.isStaleGps),
+            speed: r.speedKmH || 0,
+            lat: Number(r.currentLocation?.latitude ?? r.latitude),
+            lng: Number(r.currentLocation?.longitude ?? r.longitude),
+          }))
+          .filter((r) => Number.isFinite(r.lat) && Number.isFinite(r.lng))
+      ).replace(/</g, '\\u003c')};
+      var pts = [];
+      kitchens.forEach(function(k) { pts.push([k.lat, k.lng]); });
+      riders.forEach(function(r) { pts.push([r.lat, r.lng]); });
+      var center = pts[0] || [17.437143, 78.446064];
+      var map = L.map('fleet-map', { center: center, zoom: 13 });
+      L.tileLayer('https://mt{s}.google.com/vt/lyrs=m&x={x}&y={y}&z={z}', { subdomains: ['0', '1', '2', '3'], maxZoom: 20 }).addTo(map);
+      kitchens.forEach(function(k) {
+        L.marker([k.lat, k.lng], {
+          icon: L.divIcon({ className: '', html: '<div class="pin-kitchen">K</div>', iconSize: [30, 30], iconAnchor: [15, 15] })
+        }).addTo(map).bindTooltip(k.name);
+      });
+      riders.forEach(function(r) {
+        L.marker([r.lat, r.lng], {
+          icon: L.divIcon({ className: '', html: '<div class="pin-rider ' + (r.stale ? 'stale' : '') + '">R</div>', iconSize: [32, 32], iconAnchor: [16, 16] })
+        }).addTo(map).bindTooltip(r.name + ' (' + r.speed + ' km/h)' + (r.stale ? ' · STALE' : ''));
+      });
+      if (pts.length > 1) {
+        map.fitBounds(L.latLngBounds(pts), { padding: [44, 44], maxZoom: 15 });
+      }
+    })();
+  </script>
+</body>
+</html>`}
+          />
 
-            return (
-              <div
-                key={k.id}
-                style={{
-                  position: 'absolute',
-                  left: `${posX}%`,
-                  top: `${posY}%`,
-                  transform: 'translate(-50%, -50%)',
-                  display: 'flex',
-                  flexDirection: 'column',
-                  alignItems: 'center',
-                  zIndex: 5,
-                }}
-              >
-                <div
-                  style={{
-                    backgroundColor: 'var(--pink-500)',
-                    color: '#FFFFFF',
-                    padding: '8px',
-                    borderRadius: '50%',
-                    boxShadow: '0 4px 12px rgba(255, 43, 133, 0.4)',
-                  }}
-                >
-                  <Store size={18} />
-                </div>
-                <div
-                  style={{
-                    backgroundColor: '#FFFFFF',
-                    padding: '2px 8px',
-                    borderRadius: '4px',
-                    fontSize: '11px',
-                    fontWeight: 600,
-                    marginTop: '4px',
-                    boxShadow: '0 2px 4px rgba(0,0,0,0.1)',
-                    whiteSpace: 'nowrap',
-                  }}
-                >
-                  {k.name}
-                </div>
-              </div>
-            );
-          })}
-
-          {/* Live Raider Telemetry Markers */}
-          {activeLiveRaiders.map((raider, index) => {
-            const posX = 15 + ((index * 22) % 75);
-            const posY = 20 + ((index * 28) % 70);
-            const isSelected = selectedRaider?.id === raider.id;
-
-            return (
-              <div
-                key={raider.id}
-                onClick={() => setSelectedRaider(raider)}
-                style={{
-                  position: 'absolute',
-                  left: `${posX}%`,
-                  top: `${posY}%`,
-                  transform: 'translate(-50%, -50%)',
-                  cursor: 'pointer',
-                  zIndex: isSelected ? 20 : 10,
-                  display: 'flex',
-                  flexDirection: 'column',
-                  alignItems: 'center',
-                }}
-              >
-                <div
-                  style={{
-                    backgroundColor: raider.isStaleGps ? 'var(--danger)' : '#FFFFFF',
-                    color: raider.isStaleGps ? '#FFFFFF' : 'var(--pink-700)',
-                    border: `2px solid ${raider.isStaleGps ? 'var(--danger)' : 'var(--pink-500)'}`,
-                    padding: '8px',
-                    borderRadius: '50%',
-                    boxShadow: isSelected
-                      ? '0 0 0 4px rgba(255, 43, 133, 0.3), 0 8px 16px rgba(0,0,0,0.15)'
-                      : '0 4px 10px rgba(0,0,0,0.1)',
-                    transition: 'all 0.2s',
-                  }}
-                >
-                  <Bike size={18} />
-                </div>
-                <div
-                  style={{
-                    backgroundColor: 'rgba(31, 26, 29, 0.85)',
-                    color: '#FFFFFF',
-                    padding: '2px 6px',
-                    borderRadius: '4px',
-                    fontSize: '10px',
-                    fontWeight: 600,
-                    marginTop: '4px',
-                    whiteSpace: 'nowrap',
-                  }}
-                >
-                  {raider.name} {raider.isStaleGps && '⚠️ STALE'}
-                </div>
-              </div>
-            );
-          })}
+          {/* Quick Rider Selector Chips */}
+          {activeLiveRaiders.length > 0 && (
+            <div
+              style={{
+                position: 'absolute',
+                bottom: '14px',
+                left: '14px',
+                right: '14px',
+                display: 'flex',
+                gap: '8px',
+                flexWrap: 'wrap',
+                zIndex: 10,
+              }}
+            >
+              {activeLiveRaiders.map((raider) => {
+                const isSelected = selectedRaider?.id === raider.id;
+                return (
+                  <button
+                    key={raider.id}
+                    type="button"
+                    onClick={() => setSelectedRaider(raider)}
+                    style={{
+                      backgroundColor: isSelected ? 'var(--pink-600)' : 'rgba(255,255,255,0.95)',
+                      color: isSelected ? '#FFFFFF' : '#0F172A',
+                      border: `1px solid ${raider.isStaleGps ? 'var(--danger)' : isSelected ? 'var(--pink-600)' : 'var(--border)'}`,
+                      borderRadius: '999px',
+                      padding: '6px 12px',
+                      fontSize: '12px',
+                      fontWeight: 600,
+                      cursor: 'pointer',
+                      boxShadow: '0 2px 8px rgba(0,0,0,0.1)',
+                    }}
+                  >
+                    {raider.name} {raider.isStaleGps ? '· STALE' : ''}
+                  </button>
+                );
+              })}
+            </div>
+          )}
         </div>
 
         {/* Selected Raider Detail Panel */}
@@ -394,8 +456,13 @@ export default function RaidersLiveMapPage() {
                   <Button
                     size="sm"
                     variant="primary"
+                    disabled={assignMutation.isPending || !targetOrderId.trim() || !sug.raiderId}
+                    isLoading={assignMutation.isPending}
                     onClick={() => {
-                      setIsAssignModalOpen(false);
+                      assignMutation.mutate({
+                        orderId: targetOrderId.trim(),
+                        raiderId: sug.raiderId,
+                      });
                     }}
                   >
                     Assign Order

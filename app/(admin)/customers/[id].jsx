@@ -1,25 +1,29 @@
 import React, { useState } from 'react';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
-import { customersService, ordersService } from '../../../src/services';
+import { customersService } from '../../../src/services';
 import { formatCurrency } from '../../../src/utils/format';
-import { formatDate } from '../../../src/utils/dates';
+import { formatDateTime } from '../../../src/utils/dates';
 import { Button } from '../../../src/components/common/Button';
 import { StatusBadge } from '../../../src/components/common/StatusBadge';
 import { ConfirmDialog } from '../../../src/components/common/ConfirmDialog';
 import { PageHeader } from '../../../src/components/common/PageHeader';
 import { useToast } from '../../../src/components/common/Toast';
 import {
-  ArrowLeft,
-  User,
-  Phone,
-  Mail,
   MapPin,
   CreditCard,
   ShoppingBag,
   ShieldAlert,
-  CheckCircle2,
 } from 'lucide-react';
+
+function initialsFor(name) {
+  return String(name || 'C')
+    .split(/\s+/)
+    .filter(Boolean)
+    .slice(0, 2)
+    .map((p) => p[0].toUpperCase())
+    .join('') || 'C';
+}
 
 export default function CustomerProfilePage() {
   const { id } = useLocalSearchParams();
@@ -31,17 +35,13 @@ export default function CustomerProfilePage() {
 
   const { data: customerData, isLoading } = useQuery({
     queryKey: ['customerDetail', id],
-    queryFn: () => customersService.getCustomerById(id || 'cust-101'),
-  });
-
-  const { data: customerOrdersData } = useQuery({
-    queryKey: ['customerOrders', id],
-    queryFn: () => ordersService.getOrders({ search: customerData?.data?.name, limit: 5 }),
-    enabled: !!customerData?.data,
+    queryFn: () => customersService.getCustomerById(id),
+    enabled: Boolean(id),
   });
 
   const customer = customerData?.data;
-  const orders = customerOrdersData?.data || [];
+  const orders = customer?.recentOrders || [];
+  const paymentTransactions = customer?.paymentTransactions || [];
 
   const updateStatusMutation = useMutation({
     mutationFn: (reason) => {
@@ -49,14 +49,21 @@ export default function CustomerProfilePage() {
       return customersService.updateCustomerStatus(customer.id, { status: nextStatus, reason });
     },
     onSuccess: (res) => {
-      queryClient.invalidateQueries(['customerDetail', id]);
-      queryClient.invalidateQueries(['customersList']);
+      queryClient.invalidateQueries({ queryKey: ['customerDetail', id] });
+      queryClient.invalidateQueries({ queryKey: ['customersList'] });
       addToast({
         type: 'info',
         title: 'Account Status Updated',
         message: `Customer account status is now ${res.data.status}. Reason logged.`,
       });
       setIsStatusModalOpen(false);
+    },
+    onError: (err) => {
+      addToast({
+        type: 'error',
+        title: 'Action Not Supported',
+        message: err?.message || 'Could not update customer status.',
+      });
     },
   });
 
@@ -69,11 +76,11 @@ export default function CustomerProfilePage() {
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: '24px' }}>
       <PageHeader
-        title={customer.name}
-        subtitle={`Customer ID: ${customer.id} • Registered in ${customer.cityName}`}
+        title={customer.name || customer.phone || 'Customer'}
+        subtitle={`Customer ID: ${customer.id}${customer.cityName ? ` • Registered in ${customer.cityName}` : ''}`}
         breadcrumbs={[
           { label: 'Customers', href: '/customers' },
-          { label: customer.name },
+          { label: customer.name || customer.phone || customer.id },
         ]}
         actions={
           <div style={{ display: 'flex', gap: '12px' }}>
@@ -103,14 +110,34 @@ export default function CustomerProfilePage() {
         }}
       >
         <div style={{ display: 'flex', alignItems: 'center', gap: '16px' }}>
-          <img
-            src={customer.avatar || 'https://images.unsplash.com/photo-1494790108377-be9c29b29330?w=150'}
-            alt={customer.name}
-            style={{ width: '64px', height: '64px', borderRadius: '999px', objectFit: 'cover' }}
-          />
+          {customer.avatar ? (
+            <img
+              src={customer.avatar}
+              alt={customer.name || 'Customer'}
+              style={{ width: '64px', height: '64px', borderRadius: '999px', objectFit: 'cover' }}
+            />
+          ) : (
+            <div
+              style={{
+                width: '64px',
+                height: '64px',
+                borderRadius: '999px',
+                backgroundColor: 'var(--pink-50, #FFF1F7)',
+                color: 'var(--pink-700, #BA0F5E)',
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                fontWeight: 700,
+                fontSize: '20px',
+                flexShrink: 0,
+              }}
+            >
+              {initialsFor(customer.name || customer.phone)}
+            </div>
+          )}
           <div>
             <h2 style={{ fontSize: '18px', fontWeight: 700, color: 'var(--text-strong, #1F1A1D)' }}>
-              {customer.name}
+              {customer.name || 'Unnamed Customer'}
             </h2>
             <StatusBadge variant={isSuspended ? 'danger' : 'success'}>
               {customer.status}
@@ -120,8 +147,8 @@ export default function CustomerProfilePage() {
 
         <div>
           <span style={{ fontSize: '12px', color: 'var(--text-muted, #6E636A)' }}>Contact Information</span>
-          <div style={{ fontSize: '14px', fontWeight: 600, marginTop: '4px' }}>{customer.phone}</div>
-          <div style={{ fontSize: '13px', color: 'var(--text-muted, #6E636A)' }}>{customer.email}</div>
+          <div style={{ fontSize: '14px', fontWeight: 600, marginTop: '4px' }}>{customer.phone || '—'}</div>
+          <div style={{ fontSize: '13px', color: 'var(--text-muted, #6E636A)' }}>{customer.email || 'No email added'}</div>
         </div>
 
         <div>
@@ -130,13 +157,13 @@ export default function CustomerProfilePage() {
             {formatCurrency(customer.totalSpentPaise)}
           </div>
           <div style={{ fontSize: '12px', color: 'var(--text-muted, #6E636A)' }}>
-            {customer.totalOrders} total completed orders
+            {customer.totalOrders} total orders
           </div>
         </div>
       </div>
 
-      {/* Grid: Delivery Addresses & Masked Payments */}
-      <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '20px' }}>
+      {/* Grid: Delivery Addresses & Payment Transactions */}
+      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(300px, 1fr))', gap: '20px' }}>
         {/* Addresses */}
         <section
           style={{
@@ -149,10 +176,15 @@ export default function CustomerProfilePage() {
         >
           <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '16px' }}>
             <MapPin size={18} color="var(--pink-500, #FF2B85)" />
-            <h3 style={{ fontSize: '16px', fontWeight: 600 }}>Verified Delivery Addresses</h3>
+            <h3 style={{ fontSize: '16px', fontWeight: 600 }}>Saved Delivery Addresses</h3>
           </div>
 
           <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
+            {(!customer.addresses || customer.addresses.length === 0) && (
+              <div style={{ fontSize: '13px', color: 'var(--text-muted, #6E636A)' }}>
+                No delivery addresses saved yet.
+              </div>
+            )}
             {customer.addresses?.map((addr) => (
               <div
                 key={addr.id}
@@ -172,14 +204,14 @@ export default function CustomerProfilePage() {
                   )}
                 </div>
                 <div style={{ fontSize: '13px', color: 'var(--text-muted, #6E636A)', marginTop: '4px' }}>
-                  {addr.line1}, {addr.city} {addr.postalCode}
+                  {[addr.line1, addr.city, addr.postalCode].filter(Boolean).join(', ')}
                 </div>
               </div>
             ))}
           </div>
         </section>
 
-        {/* Masked Payments */}
+        {/* Recent Payments */}
         <section
           style={{
             backgroundColor: 'var(--surface, #FFFFFF)',
@@ -191,36 +223,40 @@ export default function CustomerProfilePage() {
         >
           <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '16px' }}>
             <CreditCard size={18} color="var(--pink-500, #FF2B85)" />
-            <h3 style={{ fontSize: '16px', fontWeight: 600 }}>Saved Payment Methods</h3>
+            <h3 style={{ fontSize: '16px', fontWeight: 600 }}>Recent Payment Transactions</h3>
           </div>
 
           <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
-            <div
-              style={{
-                padding: '12px',
-                borderRadius: '12px',
-                border: '1px solid var(--border, #EDE3E8)',
-                backgroundColor: 'var(--surface-alt, #FFFBFC)',
-              }}
-            >
-              <div style={{ fontWeight: 600, fontSize: '13px' }}>UPI VPA (Razorpay Tokenized)</div>
-              <div style={{ fontSize: '13px', color: 'var(--text-muted, #6E636A)', marginTop: '4px' }}>
-                {customer.email.split('@')[0]}@okhdfcbank
+            {paymentTransactions.length === 0 && (
+              <div style={{ fontSize: '13px', color: 'var(--text-muted, #6E636A)' }}>
+                No payment transactions recorded yet. Saved card/UPI tokens are handled by Razorpay Checkout and are not stored on Macra servers.
               </div>
-            </div>
-            <div
-              style={{
-                padding: '12px',
-                borderRadius: '12px',
-                border: '1px solid var(--border, #EDE3E8)',
-                backgroundColor: 'var(--surface-alt, #FFFBFC)',
-              }}
-            >
-              <div style={{ fontWeight: 600, fontSize: '13px' }}>Visa Debit (Masked Token)</div>
-              <div style={{ fontSize: '13px', color: 'var(--text-muted, #6E636A)', marginTop: '4px' }}>
-                •••• •••• •••• 4242 (Expires 08/28)
+            )}
+            {paymentTransactions.map((tx) => (
+              <div
+                key={tx.id}
+                style={{
+                  padding: '12px',
+                  borderRadius: '12px',
+                  border: '1px solid var(--border, #EDE3E8)',
+                  backgroundColor: 'var(--surface-alt, #FFFBFC)',
+                }}
+              >
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '8px' }}>
+                  <span style={{ fontWeight: 600, fontSize: '13px' }}>
+                    {tx.orderId} · {(tx.paymentMethod || tx.provider || 'Online').toUpperCase()}
+                  </span>
+                  <StatusBadge variant={tx.status === 'CAPTURED' ? 'success' : tx.status === 'FAILED' ? 'danger' : 'info'}>
+                    {tx.status}
+                  </StatusBadge>
+                </div>
+                <div style={{ fontSize: '13px', color: 'var(--text-muted, #6E636A)', marginTop: '4px' }}>
+                  {formatCurrency(tx.amountPaise)}
+                  {tx.providerPaymentId ? ` · ${tx.providerPaymentId}` : ''}
+                  {tx.createdAt ? ` · ${formatDateTime(tx.createdAt)}` : ''}
+                </div>
               </div>
-            </div>
+            ))}
           </div>
         </section>
       </div>
@@ -254,6 +290,13 @@ export default function CustomerProfilePage() {
               </tr>
             </thead>
             <tbody>
+              {orders.length === 0 && (
+                <tr>
+                  <td colSpan={5} style={{ padding: '16px 12px', textAlign: 'center', color: 'var(--text-muted, #6E636A)' }}>
+                    No orders placed yet.
+                  </td>
+                </tr>
+              )}
               {orders.map((o) => (
                 <tr
                   key={o.id}
@@ -261,7 +304,7 @@ export default function CustomerProfilePage() {
                   onClick={() => router.push(`/orders/${o.id}`)}
                 >
                   <td style={{ padding: '12px', fontWeight: 600, color: 'var(--pink-700, #BA0F5E)' }}>{o.id}</td>
-                  <td style={{ padding: '12px' }}>{o.kitchenName}</td>
+                  <td style={{ padding: '12px' }}>{o.kitchenName || '—'}</td>
                   <td style={{ padding: '12px', fontWeight: 600 }}>{formatCurrency(o.total)}</td>
                   <td style={{ padding: '12px' }}>
                     <StatusBadge variant={o.status === 'DELIVERED' ? 'success' : o.status === 'CANCELLED' ? 'danger' : 'info'}>

@@ -65,9 +65,14 @@ export default function DashboardPage() {
 
   const funnel = metrics?.statusFunnel || [];
   const countStage = (label) => funnel.find((s) => s.status === label)?.count ?? 0;
-  const completedCount = countStage('Delivered');
-  const pendingCount = countStage('Placed') + countStage('Preparing') + countStage('Out for Delivery');
-  const cancelledCount = countStage('Cancelled');
+  // Prefer the server's status counts; fall back to the funnel for older API versions.
+  const completedCount = metrics?.completedOrdersCount ?? countStage('Delivered');
+  const pendingCount =
+    metrics?.activeOrdersCount ?? countStage('Placed') + countStage('Preparing') + countStage('Out for Delivery');
+  const cancelledCount =
+    metrics?.cancelledOrdersCount != null
+      ? metrics.cancelledOrdersCount + (metrics.deliveryFailedCount ?? 0)
+      : countStage('Cancelled');
   const totalOrdersCount = metrics?.totalOrdersCount ?? 0;
   const delayedCount = metrics?.delayedOrdersCount ?? 0;
 
@@ -156,7 +161,7 @@ export default function DashboardPage() {
         </div>
       )}
 
-      {/* 10 Executive KPI Cards Grid */}
+      {/* Executive KPI Cards Grid */}
       <div className={styles.kpiGrid}>
         <KpiCard
           title="Revenue (7d)"
@@ -220,6 +225,20 @@ export default function DashboardPage() {
           title="Open Support Tickets"
           value={String(metrics?.openTicketsCount ?? 0)}
           icon={<Headphones size={20} />}
+          isLoading={isMetricsLoading}
+        />
+        <KpiCard
+          title="COD Awaiting Collection"
+          value={formatCurrency(metrics?.codPendingCollection?.amountPaise ?? 0)}
+          icon={<IndianRupee size={20} />}
+          periodLabel={`${metrics?.codPendingCollection?.count ?? 0} orders`}
+          isLoading={isMetricsLoading}
+        />
+        <KpiCard
+          title="Active Customers (7d)"
+          value={formatNumber(metrics?.activeCustomersCount ?? 0)}
+          icon={<Activity size={20} />}
+          periodLabel={metrics?.deliveryFailedCount ? `${metrics.deliveryFailedCount} failed deliveries` : 'ordering customers'}
           isLoading={isMetricsLoading}
         />
       </div>

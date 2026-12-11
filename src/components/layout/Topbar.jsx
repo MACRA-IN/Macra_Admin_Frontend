@@ -5,10 +5,13 @@ import { useAuth } from '../../auth/AuthContext';
 import { useNotifications } from '../../context/NotificationContext';
 import { CITIES, ROLE_LABELS } from '../../config/roles';
 import { CommandPalette } from './CommandPalette';
-import { Menu, Search, Bell, LogOut, ChevronDown, Check, Zap, ExternalLink } from 'lucide-react';
+import { useQueryClient } from '@tanstack/react-query';
+import { Menu, Search, Bell, LogOut, ChevronDown, Check, Zap, ExternalLink, RefreshCw } from 'lucide-react';
 
-export function Topbar({ onToggleMobileSidebar, pageTitle }) {
+export function Topbar({ onToggleMobileSidebar, pageTitle, onRefresh }) {
   const router = useRouter();
+  const queryClient = useQueryClient();
+  const [isRefreshing, setIsRefreshing] = useState(false);
   const { user, activeCityId, setActiveCityId, logout, inCityScope } = useAuth();
   const {
     unreadCount,
@@ -75,6 +78,26 @@ export function Topbar({ onToggleMobileSidebar, pageTitle }) {
               </option>
             ))}
           </select>
+
+          {/* Refresh Data Button */}
+          <button
+            type="button"
+            className={styles.iconButton}
+            onClick={async () => {
+              if (isRefreshing) return;
+              setIsRefreshing(true);
+              try {
+                await queryClient.invalidateQueries();
+                if (onRefresh) onRefresh();
+              } finally {
+                setTimeout(() => setIsRefreshing(false), 350);
+              }
+            }}
+            aria-label="Refresh page data"
+            title="Refresh data"
+          >
+            <RefreshCw size={17} style={isRefreshing ? { animation: 'spin 0.8s linear infinite' } : undefined} />
+          </button>
 
           {/* Notifications Trigger & Popover */}
           <div style={{ position: 'relative' }}>
