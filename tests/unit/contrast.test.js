@@ -53,3 +53,30 @@ describe('Design Tokens WCAG 2.1 AA Contrast Compliance', () => {
   });
 });
 
+
+describe('Sign-in tokens (--auth-*) WCAG 2.1 AA contrast', () => {
+  const AA = 4.5;
+  it('white button text on the accessible action pink', () => {
+    expect(getContrastRatio('#FFFFFF', '#D81B60')).toBeGreaterThanOrEqual(AA);
+    expect(getContrastRatio('#FFFFFF', '#C2185B')).toBeGreaterThanOrEqual(AA); // hover
+    expect(getContrastRatio('#FFFFFF', '#AD1457')).toBeGreaterThanOrEqual(AA); // pressed
+  });
+  it('pink link text on white', () => {
+    expect(getContrastRatio('#D81B60', '#FFFFFF')).toBeGreaterThanOrEqual(AA);
+  });
+  it('headings and secondary text on white and on the blush branding panel', () => {
+    expect(getContrastRatio('#18181B', '#FFFFFF')).toBeGreaterThanOrEqual(AA);
+    expect(getContrastRatio('#71717A', '#FFFFFF')).toBeGreaterThanOrEqual(AA);
+    expect(getContrastRatio('#18181B', '#FFF2F7')).toBeGreaterThanOrEqual(AA);
+    expect(getContrastRatio('#6B6B74', '#FFF2F7')).toBeGreaterThanOrEqual(AA); // --auth-text-on-blush
+  });
+  it('footer text uses the secondary grey (muted #A1A1AA is decorative only)', () => {
+    expect(getContrastRatio('#71717A', '#FFFBFC')).toBeGreaterThanOrEqual(AA);
+  });
+  it('error text on white', () => {
+    expect(getContrastRatio('#DC2626', '#FFFFFF')).toBeGreaterThanOrEqual(AA);
+  });
+  it('brand pink is only used where large-text contrast applies (>= 3:1)', () => {
+    expect(getContrastRatio('#FF2B85', '#FFF2F7')).toBeGreaterThanOrEqual(3.0);
+  });
+});

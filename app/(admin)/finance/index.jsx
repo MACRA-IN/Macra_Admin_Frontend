@@ -59,7 +59,7 @@ export default function FinanceOverviewPage() {
         <KpiCard
           title="Gross Order Value (GOV)"
           value={formatCurrency(summary?.grossOrderValuePaise ?? 0)}
-          periodLabel={`${summary?.capturedOrdersCount ?? 0} captured orders`}
+          periodLabel={`${summary?.capturedOrdersCount ?? 0} paid & COD orders`}
         />
         <KpiCard
           title="Promotional Discounts"
@@ -72,9 +72,9 @@ export default function FinanceOverviewPage() {
           periodLabel="Razorpay refunds"
         />
         <KpiCard
-          title="Net Bank Settlement"
-          value={summary?.bankSettlementReceivedPaise == null ? 'Not synced' : formatCurrency(summary.bankSettlementReceivedPaise)}
-          periodLabel={summary?.discrepanciesCount ? `${summary.discrepanciesCount} discrepancy` : 'Gateway settlement feed'}
+          title="COD Cash Collected"
+          value={formatCurrency(summary?.codCollectedPaise ?? 0)}
+          periodLabel={`${summary?.codCollectedCount ?? 0} orders · ${formatCurrency(summary?.codSettledPaise ?? 0)} settled`}
         />
       </div>
 

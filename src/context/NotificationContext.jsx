@@ -4,6 +4,44 @@ import { useToast } from '../components/common/Toast';
 
 const NotificationContext = createContext(null);
 
+let adminAudioCtx = null;
+
+function unlockAdminAudio() {
+  if (typeof window === 'undefined') return;
+  try {
+    const Ctx = window.AudioContext || window.webkitAudioContext;
+    if (!Ctx) return;
+    if (!adminAudioCtx) adminAudioCtx = new Ctx();
+    if (adminAudioCtx.state === 'suspended') adminAudioCtx.resume().catch(() => {});
+  } catch {}
+}
+
+function playAdminAlertChime() {
+  if (typeof window === 'undefined') return;
+  try {
+    const Ctx = window.AudioContext || window.webkitAudioContext;
+    if (!Ctx) return;
+    if (!adminAudioCtx) adminAudioCtx = new Ctx();
+    if (adminAudioCtx.state === 'suspended') adminAudioCtx.resume().catch(() => {});
+    const now = adminAudioCtx.currentTime;
+    [
+      [880, 0, 0.12],
+      [1174.66, 0.14, 0.22],
+    ].forEach(([freq, offset, dur]) => {
+      const osc = adminAudioCtx.createOscillator();
+      const gain = adminAudioCtx.createGain();
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(freq, now + offset);
+      gain.gain.setValueAtTime(0.12, now + offset);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + offset + dur);
+      osc.connect(gain);
+      gain.connect(adminAudioCtx.destination);
+      osc.start(now + offset);
+      osc.stop(now + offset + dur + 0.02);
+    });
+  } catch {}
+}
+
 export function NotificationProvider({ children }) {
   const { addToast } = useToast();
   const [permission, setPermission] = useState('default');
@@ -14,6 +52,12 @@ export function NotificationProvider({ children }) {
   // Initialize on mount
   useEffect(() => {
     if (typeof window === 'undefined') return;
+
+    window.addEventListener('pointerdown', unlockAdminAudio, { once: true });
+    window.addEventListener('keydown', unlockAdminAudio, { once: true });
+    if ('Notification' in window && window.Notification.permission === 'default') {
+      window.Notification.requestPermission().then(setPermission).catch(() => {});
+    }
 
     setPermission(firebaseNotificationService.getPermissionStatus());
     setFcmToken(firebaseNotificationService.getCachedToken());
@@ -80,6 +124,24 @@ export function NotificationProvider({ children }) {
     return alert;
   }, [addToast]);
 
+  const pushNotification = useCallback((title, body, type = 'info') => {
+    const alert = firebaseNotificationService.dispatchTestAlert(title, body);
+    setNotifications((prev) => [alert, ...prev]);
+    playAdminAlertChime();
+    if (typeof window !== 'undefined' && 'Notification' in window && window.Notification.permission === 'granted') {
+      try {
+        new window.Notification(alert.title, { body: alert.body, icon: '/favicon.ico' });
+      } catch {}
+    }
+    addToast({
+      type,
+      title: alert.title,
+      message: alert.body,
+      durationMs: 5000,
+    });
+    return alert;
+  }, [addToast]);
+
   const markAllAsRead = useCallback(() => {
     const updated = firebaseNotificationService.markAllAsRead();
     setNotifications(updated);
@@ -97,6 +159,7 @@ export function NotificationProvider({ children }) {
         isRequesting,
         requestPermission,
         sendTestNotification,
+        pushNotification,
         markAllAsRead,
       }}
     >

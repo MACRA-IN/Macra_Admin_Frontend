@@ -246,7 +246,7 @@ export default function CustomerProfilePage() {
                   <span style={{ fontWeight: 600, fontSize: '13px' }}>
                     {tx.orderId} · {(tx.paymentMethod || tx.provider || 'Online').toUpperCase()}
                   </span>
-                  <StatusBadge variant={tx.status === 'CAPTURED' ? 'success' : tx.status === 'FAILED' ? 'danger' : 'info'}>
+                  <StatusBadge variant={['CAPTURED', 'COLLECTED'].includes(tx.status) ? 'success' : ['FAILED', 'COLLECTION_FAILED', 'CANCELLED'].includes(tx.status) ? 'danger' : 'info'}>
                     {tx.status}
                   </StatusBadge>
                 </div>

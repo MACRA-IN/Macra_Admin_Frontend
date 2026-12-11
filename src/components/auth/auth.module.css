@@ -1,0 +1,240 @@
+/* Sign-in form controls (Macra Admin). Colours come from the --auth-* tokens in tokens.css. */
+
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.label {
+  font: 500 14px/20px var(--auth-font);
+  color: var(--auth-text);
+}
+
+/* --- Phone number --- */
+.phoneGroup {
+  display: flex;
+  align-items: stretch;
+  height: 48px;
+  border: 1px solid var(--auth-border);
+  border-radius: 10px;
+  background: var(--auth-white);
+  overflow: hidden;
+  transition: border-color var(--auth-ease), box-shadow var(--auth-ease);
+}
+
+.phoneGroup:focus-within {
+  border-color: var(--auth-brand);
+  box-shadow: 0 0 0 3px var(--auth-petal);
+}
+
+.phoneGroup.hasError {
+  border-color: var(--auth-error);
+}
+
+.phoneGroup.hasError:focus-within {
+  box-shadow: 0 0 0 3px #FEE2E2;
+}
+
+.countryCode {
+  display: inline-flex;
+  align-items: center;
+  padding: 0 14px;
+  background: var(--auth-country-bg);
+  border-right: 1px solid var(--auth-border);
+  font: 500 15px/1 var(--auth-font);
+  color: var(--auth-text);
+  user-select: none;
+}
+
+.phoneInput {
+  flex: 1;
+  min-width: 0;
+  border: 0;
+  outline: none;
+  padding: 0 14px;
+  background: transparent;
+  font: 400 16px/22px var(--auth-font);
+  color: var(--auth-text);
+  letter-spacing: 0.2px;
+}
+
+.phoneInput::placeholder {
+  color: var(--auth-placeholder);
+}
+
+/* --- OTP: one input over visual slots --- */
+.otpWrap {
+  position: relative;
+  width: fit-content;
+  max-width: 100%;
+}
+
+.otpSlots {
+  display: flex;
+  gap: 12px;
+}
+
+.otpSlot {
+  width: 56px;
+  height: 56px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid var(--auth-border);
+  border-radius: 10px;
+  background: var(--auth-white);
+  font: 600 22px/1 var(--auth-font);
+  color: var(--auth-text);
+  transition: border-color var(--auth-ease), box-shadow var(--auth-ease);
+}
+
+.otpSlotFilled {
+  border-color: #D4D4D8;
+}
+
+.otpSlotActive {
+  border-color: var(--auth-brand);
+  box-shadow: 0 0 0 3px var(--auth-petal);
+}
+
+.otpSlotError {
+  border-color: var(--auth-error);
+}
+
+.otpInput {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+  border: 0;
+  font-size: 16px; /* prevents iOS zoom on focus */
+  cursor: text;
+  caret-color: transparent;
+}
+
+/* --- Messages --- */
+.inlineMessage {
+  display: flex;
+  align-items: flex-start;
+  gap: 6px;
+  margin: 0;
+  font: 400 13px/18px var(--auth-font);
+  animation: authFade 180ms ease-out;
+}
+
+.inlineMessage svg {
+  flex-shrink: 0;
+  margin-top: 2px;
+}
+
+.inlineError {
+  color: var(--auth-error);
+}
+
+.inlineSuccess {
+  color: var(--auth-success);
+}
+
+/* --- Button --- */
+.button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  width: 100%;
+  height: 50px;
+  padding: 0 20px;
+  border: 0;
+  border-radius: 10px;
+  background: var(--auth-action);
+  color: var(--auth-white);
+  font: 600 15px/20px var(--auth-font);
+  cursor: pointer;
+  transition: background-color var(--auth-ease), box-shadow var(--auth-ease);
+}
+
+.button:hover:not(:disabled) {
+  background: var(--auth-action-hover);
+}
+
+.button:active:not(:disabled) {
+  background: var(--auth-action-pressed);
+}
+
+.button:focus-visible {
+  outline: none;
+  box-shadow: 0 0 0 3px var(--auth-petal);
+}
+
+.button:disabled {
+  cursor: not-allowed;
+}
+
+.button:disabled:not([aria-busy]) {
+  background: var(--auth-disabled-bg);
+  color: var(--auth-disabled-text);
+}
+
+.spinner {
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  border: 2px solid rgba(255, 255, 255, 0.45);
+  border-top-color: #FFFFFF;
+  animation: authSpin 700ms linear infinite;
+}
+
+.srOnly {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+@keyframes authSpin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes authFade {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .inlineMessage,
+  .spinner {
+    animation-duration: 0.01ms;
+  }
+  .spinner {
+    animation-iteration-count: infinite;
+    animation-duration: 1.5s;
+  }
+  .phoneGroup,
+  .otpSlot,
+  .button {
+    transition: none;
+  }
+}
+
+@media (max-width: 380px) {
+  .otpSlots {
+    gap: 8px;
+  }
+  .otpSlot {
+    width: 52px;
+    height: 52px;
+  }
+}

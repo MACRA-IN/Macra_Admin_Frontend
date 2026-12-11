@@ -5,5 +5,14 @@ export const kitchensApiService = {
   getKitchenById: (kitchenId) => apiClient.get(`/kitchens/${kitchenId}`),
   updateKitchenStatus: (kitchenId, status, reason) =>
     apiClient.put(`/kitchens/${kitchenId}/status`, { status, reason }),
+  // Delivery radius per kitchen. Viewing: any console admin. Saving: Super Admin only (enforced by the server).
+  getCoverage: () => apiClient.get('/kitchens/coverage'),
+  updateCoverage: (kitchenId, { radiusMeters, enabled, expectedVersion, reason }) =>
+    apiClient.put(`/kitchens/${encodeURIComponent(kitchenId)}/coverage`, {
+      radiusMeters,
+      enabled,
+      expectedVersion,
+      ...(reason ? { reason } : {}),
+    }),
 };
 

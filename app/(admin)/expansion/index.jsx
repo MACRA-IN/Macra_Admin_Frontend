@@ -93,7 +93,7 @@ export default function ExpansionIndexPage() {
             leftIcon={<Settings2 size={15} />}
             onClick={() => router.push('/expansion/serviceability')}
           >
-            Serviceability config
+            Delivery radius
           </Button>
         </div>
       </div>

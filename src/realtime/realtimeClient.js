@@ -7,7 +7,7 @@ import { tokenStorage } from '../auth/tokenStorage';
  * Server events (order:created | order:paid | order:updated | order:cancelled) are re-emitted
  * under their own names and as 'order.status_changed' for screens using the older channel name.
  */
-const SERVER_ORDER_EVENTS = ['order:created', 'order:paid', 'order:updated', 'order:cancelled'];
+const SERVER_ORDER_EVENTS = ['order:created', 'order:paid', 'order:ready', 'order:updated', 'order:cancelled'];
 
 function socketOrigin() {
   if (process.env.EXPO_PUBLIC_WS_URL) return process.env.EXPO_PUBLIC_WS_URL;
@@ -51,6 +51,8 @@ class RealtimeClient {
         this.emitLocal('order.status_changed', { ...payload, event });
       });
     });
+    // A Super Admin changed a kitchen's delivery radius.
+    this.socket.on('kitchen:coverage-updated', (payload) => this.emitLocal('kitchen:coverage-updated', payload));
     this.socket.on('connect', () => this.emitLocal('connection', { connected: true }));
     this.socket.on('disconnect', (reason) => this.emitLocal('connection', { connected: false, reason }));
   }

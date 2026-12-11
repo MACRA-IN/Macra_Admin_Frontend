@@ -2,6 +2,7 @@ import { useEffect, useRef } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import { useAuth } from '../auth/AuthContext';
 import { useToast } from '../components/common/Toast';
+import { useNotifications } from '../context/NotificationContext';
 import { realtimeClient } from './realtimeClient';
 
 // Queries whose data changes when an order changes.
@@ -14,9 +15,12 @@ const ORDER_QUERY_KEYS = [
   'kitchenDetail',
   'customerOrders',
   'customersList',
+  'customerDetail',
   'financeTransactions',
   'financeReconciliation',
   'reconciliationSummary',
+  'codSummary',
+  'codCollections',
   'liveRaiders',
   'raidersList',
   'raidersRoster',
@@ -31,6 +35,7 @@ export function RealtimeBridge() {
   const { user } = useAuth();
   const queryClient = useQueryClient();
   const { addToast } = useToast();
+  const { pushNotification } = useNotifications();
   const timer = useRef(null);
 
   useEffect(() => {
@@ -51,23 +56,55 @@ export function RealtimeBridge() {
     const offConnect = realtimeClient.subscribe('connection', (state) => {
       if (state?.connected) refresh(); // catch up after a reconnect
     });
+    const offCreated = realtimeClient.subscribe('order:created', (payload) => {
+      if (payload?.orderCode) {
+        pushNotification(
+          `New order #${payload.orderCode}`,
+          payload.totalAmount != null
+            ? `${payload.storeName || 'Kitchen'} · ₹${payload.totalAmount}`
+            : `Order placed at ${payload.storeName || 'kitchen'}`,
+          'info'
+        );
+      }
+    });
     const offPaid = realtimeClient.subscribe('order:paid', (payload) => {
       if (payload?.status === 'CONFIRMED') {
-        addToast?.({ type: 'info', title: 'New order', message: `Order ${payload.orderCode} was paid.`, duration: 5000 });
+        addToast?.({ type: 'info', title: 'Order confirmed', message: `Order ${payload.orderCode} confirmed.`, duration: 5000 });
+      }
+    });
+    const offReady = realtimeClient.subscribe('order:ready', (payload) => {
+      if (payload?.orderCode) {
+        pushNotification(
+          `Order #${payload.orderCode} ready`,
+          `${payload.storeName || 'Kitchen'} marked order ready for rider pickup`,
+          'success'
+        );
+      }
+    });
+    const offCancelled = realtimeClient.subscribe('order:cancelled', (payload) => {
+      if (payload?.orderCode) {
+        pushNotification(
+          `Order #${payload.orderCode} cancelled`,
+          payload.reason || 'Order was cancelled',
+          'warning'
+        );
       }
     });
 
     return () => {
       offChange();
       offConnect();
+      offCreated();
       offPaid();
+      offReady();
+      offCancelled();
       if (timer.current) {
         clearTimeout(timer.current);
         timer.current = null;
       }
       realtimeClient.disconnect();
     };
-  }, [user, queryClient, addToast]);
+  }, [user, queryClient, addToast, pushNotification]);
 
   return null;
 }
