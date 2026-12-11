@@ -27,11 +27,17 @@ export default function FinanceOverviewPage() {
             Financial overview
           </h1>
           <p style={{ fontSize: '13.5px', color: 'var(--text-muted, #6B7280)' }}>
-            Reconcile payments, process supervisor refunds, and verify gateway settlement payouts
+            Reconcile payments, track cash on delivery collection and settlement, and process refunds
           </p>
         </div>
 
         <div style={{ display: 'flex', gap: '12px' }}>
+          <Button
+            variant="outline"
+            onClick={() => router.push('/finance/cod')}
+          >
+            Cash on Delivery
+          </Button>
           <Button
             variant="outline"
             onClick={() => router.push('/finance/transactions')}

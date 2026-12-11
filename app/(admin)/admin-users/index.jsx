@@ -65,6 +65,13 @@ export default function AdminUsersPage() {
         message: `Account status updated to ${res.data.status}.`,
       });
     },
+    onError: (err) => {
+      addToast({
+        type: 'error',
+        title: 'Status Update Failed',
+        message: err?.message || 'Could not update account status.',
+      });
+    },
   });
 
   const handleCreateAdmin = (e) => {
@@ -232,7 +239,7 @@ export default function AdminUsersPage() {
           <Input
             label="Mobile Number (for OTP sign-in)"
             type="tel"
-            placeholder="9876543210"
+            placeholder="Enter 10-digit mobile number"
             value={newPhone}
             onChange={(e) => setNewPhone(e.target.value)}
           />

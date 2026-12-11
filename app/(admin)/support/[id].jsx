@@ -43,6 +43,13 @@ export default function TicketDetailPage() {
         message: 'Thread updated successfully.',
       });
     },
+    onError: (err) => {
+      addToast({
+        type: 'error',
+        title: 'Message Failed',
+        message: err?.message || 'Could not send message.',
+      });
+    },
   });
 
   const statusMutation = useMutation({

@@ -21,6 +21,8 @@ export default function AddDishPage() {
 
   const [activeSection, setActiveSection] = useState('basic');
   const [isPreviewOpen, setIsPreviewOpen] = useState(false);
+  const [isQuickCatOpen, setIsQuickCatOpen] = useState(false);
+  const [quickCatName, setQuickCatName] = useState('');
 
   // Form State
   const [name, setName] = useState('');
@@ -96,40 +98,80 @@ export default function AddDishPage() {
     );
   };
 
+  const safeInt = (val) => {
+    const n = Number.parseInt(val || '0', 10);
+    return Number.isFinite(n) && n >= 0 ? n : 0;
+  };
+  const safeFloat = (val) => {
+    const n = Number.parseFloat(val || '0');
+    return Number.isFinite(n) && n >= 0 ? n : 0;
+  };
+
+  const quickCategoryMutation = useMutation({
+    mutationFn: (catName) => catalogService.createCategory({ name: catName }),
+    onSuccess: (res) => {
+      queryClient.invalidateQueries({ queryKey: ['categoriesList'] });
+      if (res?.data?.id) setCategoryId(res.data.id);
+      addToast({ type: 'success', title: 'Category Created', message: `${res?.data?.name || quickCatName} added.` });
+      setQuickCatName('');
+      setIsQuickCatOpen(false);
+    },
+    onError: (err) => {
+      const detail = Array.isArray(err?.details) && err.details[0]?.message;
+      addToast({ type: 'danger', title: 'Failed to create category', message: detail || err?.message || 'Request failed.' });
+    },
+  });
+
   const saveMutation = useMutation({
     mutationFn: (status) => {
+      const trimmedName = name.trim();
+      if (trimmedName.length < 2) {
+        throw new Error('Dish name must be at least 2 characters.');
+      }
+      if (!categoryId) {
+        throw new Error('Please create or select a Meal Category before saving.');
+      }
+      const priceRupees = Number.parseFloat(basePriceRupees || '0');
+      if (!Number.isFinite(priceRupees) || priceRupees < 0) {
+        throw new Error('Enter a valid base price in Rupees (0 or greater).');
+      }
+      const trimmedImage = imageUrl.trim();
+      if (trimmedImage && !/^https?:\/\//i.test(trimmedImage) && !/^data:image\//i.test(trimmedImage)) {
+        throw new Error('Image URL must start with https:// or http:// (or use Upload).');
+      }
+
       const payload = {
-        name,
+        name: trimmedName,
         categoryId,
-        categoryName: categories.find((c) => c.id === categoryId)?.name || '',
-        description,
-        ...(imageUrl.trim() ? { images: [imageUrl.trim()] } : {}),
-        basePrice: Math.round(parseFloat(basePriceRupees || '0') * 100),
-        taxRatePercent: parseFloat(taxRatePercent || '5'),
+        description: description.trim() || undefined,
+        ...(trimmedImage ? { images: [trimmedImage] } : {}),
+        basePrice: Math.round(priceRupees * 100),
         status,
         nutrition: {
-          calories: parseInt(calories || '0'),
-          protein: parseInt(protein || '0'),
-          carbs: parseInt(carbs || '0'),
-          fats: parseInt(fats || '0'),
-          fiber: parseInt(fiber || '0'),
+          calories: safeInt(calories),
+          protein: safeInt(protein),
+          carbs: safeInt(carbs),
+          fats: safeInt(fats),
+          fiber: safeInt(fiber),
         },
-        ingredients: ingredients.map((i) => ({
-          id: i.id,
-          name: i.name,
-          quantity: parseFloat(i.quantity || '0'),
-          unit: i.unit,
-          allergen: i.allergen,
-        })),
+        ingredients: ingredients
+          .filter((i) => i.name.trim())
+          .map((i) => ({
+            id: i.id,
+            name: i.name.trim(),
+            quantity: safeFloat(i.quantity),
+            unit: i.unit,
+            allergen: i.allergen.trim(),
+          })),
         kitchenAvailability: Object.entries(kitchenAvailability).reduce((acc, [kId, isAvail]) => {
-          acc[kId] = { available: isAvail };
+          acc[kId] = { available: Boolean(isAvail) };
           return acc;
         }, {}),
       };
       return catalogService.createDish(payload, `${user?.firstName} ${user?.lastName}`);
     },
     onSuccess: (res) => {
-      queryClient.invalidateQueries(['dishesList']);
+      queryClient.invalidateQueries({ queryKey: ['dishesList'] });
       addToast({
         type: 'success',
         title: 'Recipe Saved',
@@ -138,7 +180,10 @@ export default function AddDishPage() {
       router.replace('/catalog');
     },
     onError: (err) => {
-      addToast({ type: 'danger', title: 'Failed to Save', message: err.message });
+      const detail = Array.isArray(err?.details) && err.details[0]
+        ? `${err.details[0].field ? `${err.details[0].field}: ` : ''}${err.details[0].message}`
+        : null;
+      addToast({ type: 'danger', title: 'Failed to Save', message: detail || err.message || 'Validation failed.' });
     },
   });
 
@@ -266,20 +311,32 @@ export default function AddDishPage() {
                 onChange={(e) => setName(e.target.value)}
               />
 
-              <Select
-                label="Meal Category"
-                required
-                value={categoryId}
-                onChange={(e) => setCategoryId(e.target.value)}
-              >
-                {categories.length === 0 ? (
-                  <option value="">No categories loaded</option>
-                ) : (
-                  categories.map((c) => (
-                    <option key={c.id} value={c.id}>{c.name}</option>
-                  ))
-                )}
-              </Select>
+              <div style={{ display: 'flex', gap: '12px', alignItems: 'flex-end' }}>
+                <div style={{ flex: 1 }}>
+                  <Select
+                    label="Meal Category"
+                    required
+                    value={categoryId}
+                    onChange={(e) => setCategoryId(e.target.value)}
+                  >
+                    {categories.length === 0 ? (
+                      <option value="">No categories loaded — create one first</option>
+                    ) : (
+                      categories.map((c) => (
+                        <option key={c.id} value={c.id}>{c.name}</option>
+                      ))
+                    )}
+                  </Select>
+                </div>
+                <Button
+                  type="button"
+                  variant="outline"
+                  leftIcon={<Plus size={14} />}
+                  onClick={() => setIsQuickCatOpen(true)}
+                >
+                  New category
+                </Button>
+              </div>
 
               <Textarea
                 label="Dish Description"
@@ -571,6 +628,41 @@ export default function AddDishPage() {
             </div>
           </div>
         </div>
+      </Modal>
+
+      <Modal
+        isOpen={isQuickCatOpen}
+        onClose={() => setIsQuickCatOpen(false)}
+        title="Quick Create Category"
+        maxWidth="420px"
+      >
+        <form
+          onSubmit={(e) => {
+            e.preventDefault();
+            if (quickCatName.trim().length < 2) {
+              addToast({ type: 'danger', title: 'Invalid name', message: 'Category name must be at least 2 characters.' });
+              return;
+            }
+            quickCategoryMutation.mutate(quickCatName.trim());
+          }}
+          style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}
+        >
+          <Input
+            label="Category Name"
+            placeholder="e.g. High-Protein Bowls"
+            value={quickCatName}
+            onChange={(e) => setQuickCatName(e.target.value)}
+            required
+          />
+          <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '12px' }}>
+            <Button type="button" variant="ghost" onClick={() => setIsQuickCatOpen(false)}>
+              Cancel
+            </Button>
+            <Button type="submit" variant="primary" isLoading={quickCategoryMutation.isPending}>
+              Create Category
+            </Button>
+          </div>
+        </form>
       </Modal>
     </div>
   );

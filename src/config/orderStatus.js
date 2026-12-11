@@ -7,6 +7,8 @@ export const ORDER_STATUS = {
   OUT_FOR_DELIVERY: 'OUT_FOR_DELIVERY',
   DELIVERED: 'DELIVERED',
   CANCELLED: 'CANCELLED',
+  // Rider could not deliver (cash on delivery is then not collected). Terminal.
+  DELIVERY_FAILED: 'DELIVERY_FAILED',
 };
 
 export const ORDER_STATUS_LABELS = {
@@ -17,6 +19,7 @@ export const ORDER_STATUS_LABELS = {
   [ORDER_STATUS.OUT_FOR_DELIVERY]: 'Out for Delivery',
   [ORDER_STATUS.DELIVERED]: 'Delivered',
   [ORDER_STATUS.CANCELLED]: 'Cancelled',
+  [ORDER_STATUS.DELIVERY_FAILED]: 'Delivery Failed',
 };
 
 export const ORDER_STATUS_VARIANTS = {
@@ -27,6 +30,7 @@ export const ORDER_STATUS_VARIANTS = {
   [ORDER_STATUS.OUT_FOR_DELIVERY]: 'primary',
   [ORDER_STATUS.DELIVERED]: 'success',
   [ORDER_STATUS.CANCELLED]: 'danger',
+  [ORDER_STATUS.DELIVERY_FAILED]: 'danger',
 };
 
 // Strict state transition map to enforce data integrity
@@ -38,6 +42,7 @@ export const ALLOWED_ORDER_TRANSITIONS = {
   [ORDER_STATUS.OUT_FOR_DELIVERY]: [ORDER_STATUS.DELIVERED, ORDER_STATUS.CANCELLED],
   [ORDER_STATUS.DELIVERED]: [], // Terminal state
   [ORDER_STATUS.CANCELLED]: [], // Terminal state
+  [ORDER_STATUS.DELIVERY_FAILED]: [], // Terminal state
 };
 
 /**

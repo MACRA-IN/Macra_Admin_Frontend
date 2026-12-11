@@ -28,6 +28,7 @@ import {
   Ban,
   RotateCcw,
   CheckCircle2,
+  Star,
 } from 'lucide-react';
 
 export default function OrderDetailPage() {
@@ -137,9 +138,6 @@ export default function OrderDetailPage() {
         {/* Action Buttons */}
         {order.status !== 'CANCELLED' && order.status !== 'DELIVERED' && (
           <div style={{ display: 'flex', gap: '12px' }}>
-            <Button variant="outline" onClick={() => setIsKitchenModalOpen(true)}>
-              Reassign Kitchen
-            </Button>
             <Button variant="secondary" onClick={() => setIsRaiderModalOpen(true)}>
               Reassign Raider
             </Button>
@@ -233,6 +231,62 @@ export default function OrderDetailPage() {
                 <span style={{ color: 'var(--pink-700)' }}>{formatCurrency(order.total)}</span>
               </div>
             </div>
+          </div>
+
+          {/* Customer Review & Feedback */}
+          <div style={{ backgroundColor: 'var(--surface)', padding: '20px', borderRadius: 'var(--radius-lg)', border: '1px solid var(--border)' }}>
+            <h2 style={{ fontSize: '16px', fontWeight: 600, marginBottom: '12px', display: 'flex', alignItems: 'center', gap: '8px' }}>
+              <Star size={18} color="#F59E0B" /> Customer Review & Rating
+            </h2>
+            {order.review ? (
+              <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
+                <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '12px' }}>
+                  <div style={{ backgroundColor: 'var(--surface-alt)', padding: '12px', borderRadius: '8px' }}>
+                    <div style={{ fontSize: '11px', color: 'var(--text-muted)', fontWeight: 600 }}>FOOD RATING</div>
+                    <div style={{ fontSize: '16px', fontWeight: 700, marginTop: '4px', color: '#B45309' }}>
+                      {order.review.foodRating != null ? `★ ${order.review.foodRating} / 5` : 'Not rated'}
+                    </div>
+                  </div>
+                  <div style={{ backgroundColor: 'var(--surface-alt)', padding: '12px', borderRadius: '8px' }}>
+                    <div style={{ fontSize: '11px', color: 'var(--text-muted)', fontWeight: 600 }}>
+                      RIDER RATING {order.review.riderName ? `(${order.review.riderName})` : ''}
+                    </div>
+                    <div style={{ fontSize: '16px', fontWeight: 700, marginTop: '4px', color: 'var(--pink-700)' }}>
+                      {order.review.riderRating != null ? `★ ${order.review.riderRating} / 5` : 'Not rated'}
+                    </div>
+                  </div>
+                </div>
+                {Array.isArray(order.review.foodTags) && order.review.foodTags.length > 0 && (
+                  <div style={{ display: 'flex', flexWrap: 'wrap', gap: '6px' }}>
+                    {order.review.foodTags.map((tag) => (
+                      <span
+                        key={tag}
+                        style={{
+                          padding: '4px 10px',
+                          borderRadius: '999px',
+                          fontSize: '12px',
+                          fontWeight: 600,
+                          backgroundColor: '#FFF7ED',
+                          color: '#C2410C',
+                          border: '1px solid #FED7AA',
+                        }}
+                      >
+                        {tag}
+                      </span>
+                    ))}
+                  </div>
+                )}
+                {order.review.comment && (
+                  <div style={{ backgroundColor: 'var(--surface-alt)', padding: '12px', borderRadius: '8px', fontSize: '13px', fontStyle: 'italic' }}>
+                    "{order.review.comment}"
+                  </div>
+                )}
+              </div>
+            ) : (
+              <p style={{ fontSize: '13px', color: 'var(--text-muted)', margin: 0 }}>
+                No customer review submitted yet.
+              </p>
+            )}
           </div>
         </div>
 

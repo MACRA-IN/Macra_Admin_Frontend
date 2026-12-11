@@ -17,7 +17,7 @@ import {
   ORDER_STATUS_LABELS,
   ORDER_STATUS_VARIANTS,
 } from '../../../src/config/orderStatus';
-import { Search, Download, AlertTriangle } from 'lucide-react';
+import { Search, Download, AlertTriangle, Star } from 'lucide-react';
 
 export default function OrdersIndexPage() {
   const router = useRouter();
@@ -140,6 +140,32 @@ export default function OrdersIndexPage() {
           {ORDER_STATUS_LABELS[val] || val}
         </StatusBadge>
       ),
+    },
+    {
+      key: 'review',
+      label: 'Rating',
+      render: (val) =>
+        val && (val.overallRating != null || val.foodRating != null || val.riderRating != null) ? (
+          <span
+            title={val.comment || 'Customer rating'}
+            style={{
+              display: 'inline-flex',
+              alignItems: 'center',
+              gap: '4px',
+              backgroundColor: '#FEF3C7',
+              color: '#92400E',
+              padding: '3px 8px',
+              borderRadius: '999px',
+              fontSize: '12px',
+              fontWeight: 700,
+            }}
+          >
+            <Star size={12} fill="#F59E0B" color="#D97706" />
+            {val.overallRating ?? val.foodRating ?? val.riderRating}
+          </span>
+        ) : (
+          <span style={{ fontSize: '12px', color: 'var(--text-muted)' }}>—</span>
+        ),
     },
     {
       key: 'createdAt',

@@ -299,6 +299,96 @@ export default function ExpansionIndexPage() {
           />
         </div>
       </Modal>
+
+      <ExpansionRequestsTable />
+    </div>
+  );
+}
+
+/** Individual expansion requests from customers (guests included), newest first. */
+function ExpansionRequestsTable() {
+  const [pincode, setPincode] = useState('');
+  const [city, setCity] = useState('');
+  const params = {
+    ...(/^\d{6}$/.test(pincode) ? { pincode } : {}),
+    ...(city.trim() ? { city: city.trim() } : {}),
+    limit: 200,
+  };
+  const { data, isLoading, isError, error, refetch } = useQuery({
+    queryKey: ['expansionRequests', params],
+    queryFn: () => expansionService.listRequests(params),
+  });
+  const rows = data?.data || [];
+  const cell = { padding: '10px 14px' };
+
+  return (
+    <div style={{ backgroundColor: 'var(--surface)', border: '1px solid var(--border)', borderRadius: 'var(--radius-lg)' }}>
+      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '14px 16px', flexWrap: 'wrap', gap: '12px' }}>
+        <div>
+          <div style={{ fontWeight: 600 }}>Customer requests</div>
+          <div style={{ fontSize: '12.5px', color: 'var(--text-muted)' }}>
+            Requests from locations outside the service area. Phone numbers are masked.
+          </div>
+        </div>
+        <div style={{ display: 'flex', gap: '8px' }}>
+          <input
+            value={pincode}
+            onChange={(e) => setPincode(e.target.value.replace(/\D/g, '').slice(0, 6))}
+            placeholder="Pincode"
+            style={{ padding: '6px 10px', border: '1px solid var(--border)', borderRadius: '8px', width: '110px' }}
+          />
+          <input
+            value={city}
+            onChange={(e) => setCity(e.target.value)}
+            placeholder="City"
+            maxLength={120}
+            style={{ padding: '6px 10px', border: '1px solid var(--border)', borderRadius: '8px', width: '160px' }}
+          />
+        </div>
+      </div>
+      {isError ? (
+        <div style={{ padding: '16px', color: 'var(--danger)' }}>
+          Could not load requests: {error?.message}{' '}
+          <Button size="sm" variant="outline" onClick={() => refetch()}>Retry</Button>
+        </div>
+      ) : (
+        <div style={{ overflowX: 'auto' }}>
+          <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '13.5px' }}>
+            <thead>
+              <tr style={{ borderTop: '1px solid var(--border)', borderBottom: '1px solid var(--border)', textAlign: 'left', color: 'var(--text-muted)', fontSize: '12px' }}>
+                <th style={cell}>REQUESTED</th>
+                <th style={cell}>LOCALITY</th>
+                <th style={cell}>PINCODE</th>
+                <th style={cell}>CITY / STATE</th>
+                <th style={cell}>REQUESTER</th>
+                <th style={cell}>AREA STATUS</th>
+              </tr>
+            </thead>
+            <tbody>
+              {isLoading ? (
+                <tr><td style={cell} colSpan={6}>Loading…</td></tr>
+              ) : rows.length === 0 ? (
+                <tr><td style={{ ...cell, color: 'var(--text-muted)' }} colSpan={6}>No requests match these filters.</td></tr>
+              ) : (
+                rows.map((r) => (
+                  <tr key={r.id} style={{ borderBottom: '1px solid var(--border)' }}>
+                    <td style={cell}>{r.createdAt ? new Date(r.createdAt).toLocaleString('en-IN') : '—'}</td>
+                    <td style={cell}>{r.locality || '—'}{r.addressLine ? <div style={{ fontSize: '12px', color: 'var(--text-muted)' }}>{r.addressLine}</div> : null}</td>
+                    <td style={cell}>{r.pincode}</td>
+                    <td style={cell}>{[r.city, r.state].filter(Boolean).join(', ') || '—'}</td>
+                    <td style={cell}>{r.isGuest ? 'Guest' : `Customer #${r.customerId}`}{r.contactPhoneMasked ? ` · ${r.contactPhoneMasked}` : ''}</td>
+                    <td style={cell}>
+                      <StatusBadge variant={EXPANSION_STATUS_VARIANTS[r.areaStatus] || 'muted'}>
+                        {EXPANSION_STATUS_LABELS[r.areaStatus] || r.areaStatus}
+                      </StatusBadge>
+                    </td>
+                  </tr>
+                ))
+              )}
+            </tbody>
+          </table>
+        </div>
+      )}
     </div>
   );
 }

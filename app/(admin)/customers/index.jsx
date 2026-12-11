@@ -87,13 +87,38 @@ export default function CustomersIndexPage() {
                 >
                   <td style={{ padding: '12px 16px' }}>
                     <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
-                      <img
-                        src={c.avatar || 'https://images.unsplash.com/photo-1494790108377-be9c29b29330?w=100'}
-                        alt={c.name}
-                        style={{ width: '36px', height: '36px', borderRadius: '999px', objectFit: 'cover' }}
-                      />
+                      {c.avatar ? (
+                        <img
+                          src={c.avatar}
+                          alt={c.name || 'Customer'}
+                          style={{ width: '36px', height: '36px', borderRadius: '999px', objectFit: 'cover' }}
+                        />
+                      ) : (
+                        <div
+                          style={{
+                            width: '36px',
+                            height: '36px',
+                            borderRadius: '999px',
+                            backgroundColor: 'var(--pink-50, #FFF1F7)',
+                            color: 'var(--pink-700, #BA0F5E)',
+                            display: 'flex',
+                            alignItems: 'center',
+                            justifyContent: 'center',
+                            fontWeight: 700,
+                            fontSize: '12px',
+                            flexShrink: 0,
+                          }}
+                        >
+                          {String(c.name || c.phone || 'C')
+                            .split(/\s+/)
+                            .filter(Boolean)
+                            .slice(0, 2)
+                            .map((p) => p[0].toUpperCase())
+                            .join('') || 'C'}
+                        </div>
+                      )}
                       <div>
-                        <div style={{ fontWeight: 600, color: 'var(--text-strong, #111827)' }}>{c.name}</div>
+                        <div style={{ fontWeight: 600, color: 'var(--text-strong, #111827)' }}>{c.name || 'Unnamed Customer'}</div>
                         <div style={{ fontSize: '11px', color: 'var(--text-muted, #6B7280)', fontVariantNumeric: 'tabular-nums' }}>{c.id}</div>
                       </div>
                     </div>
@@ -101,14 +126,14 @@ export default function CustomersIndexPage() {
                   <td style={{ padding: '12px 16px' }}>
                     <div style={{ display: 'flex', flexDirection: 'column', gap: '2px', fontSize: '12px' }}>
                       <span style={{ display: 'flex', alignItems: 'center', gap: '4px' }}>
-                        <Mail size={12} color="var(--text-muted, #6B7280)" /> {c.email}
+                        <Mail size={12} color="var(--text-muted, #6B7280)" /> {c.email || '—'}
                       </span>
                       <span style={{ display: 'flex', alignItems: 'center', gap: '4px', color: 'var(--text-muted, #6B7280)' }}>
-                        <Phone size={12} /> {c.phone}
+                        <Phone size={12} /> {c.phone || '—'}
                       </span>
                     </div>
                   </td>
-                  <td style={{ padding: '12px 16px', color: 'var(--text-body, #374151)' }}>{c.cityName}</td>
+                  <td style={{ padding: '12px 16px', color: 'var(--text-body, #374151)' }}>{c.cityName || '—'}</td>
                   <td style={{ padding: '12px 16px', fontWeight: 600, fontVariantNumeric: 'tabular-nums' }}>{c.totalOrders}</td>
                   <td style={{ padding: '12px 16px', fontWeight: 600, color: 'var(--text-strong, #111827)', fontVariantNumeric: 'tabular-nums' }}>
                     {formatCurrency(c.totalSpentPaise)}

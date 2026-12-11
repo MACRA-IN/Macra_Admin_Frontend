@@ -4,11 +4,12 @@ import { useAuth } from '../../src/auth/AuthContext';
 import { AdminLayout } from '../../src/components/layout/AdminLayout';
 
 export default function AdminRouteLayout() {
-  const { isAuthenticated, user, can } = useAuth();
+  const { isAuthenticated, isHydrated, user, can } = useAuth();
   const router = useRouter();
   const pathname = usePathname();
 
   useEffect(() => {
+    if (!isHydrated) return;
     if (!isAuthenticated) {
       router.replace('/(auth)/login');
       return;
@@ -22,9 +23,9 @@ export default function AdminRouteLayout() {
     } else if (pathname.includes('/admin-users') && !can('adminUsers', 'view')) {
       router.replace('/forbidden');
     }
-  }, [isAuthenticated, pathname, router, can]);
+  }, [isHydrated, isAuthenticated, pathname, router, can]);
 
-  if (!isAuthenticated) return null;
+  if (!isHydrated || !isAuthenticated) return null;
 
   return (
     <AdminLayout>

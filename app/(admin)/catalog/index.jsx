@@ -51,7 +51,8 @@ export default function CatalogIndexPage() {
       setPublishModalDish(null);
     },
     onError: (err) => {
-      addToast({ type: 'danger', title: 'Publish Failed', message: err.message });
+      const detail = Array.isArray(err?.details) && err.details[0]?.message;
+      addToast({ type: 'danger', title: 'Publish Failed', message: detail || err.message || 'Request failed.' });
     },
   });
 

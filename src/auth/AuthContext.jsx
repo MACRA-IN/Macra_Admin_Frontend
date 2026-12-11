@@ -27,7 +27,7 @@ function adminUserFromSession(session) {
   const [firstName, ...rest] = String(staff.name || 'Admin').split(' ');
   tokenStorage.setAccessToken(session.accessToken);
   tokenStorage.setRefreshToken(session.refreshToken);
-  return {
+  const mapped = {
     id: staff.id,
     staffCode: staff.staffCode,
     email: staff.email,
@@ -42,15 +42,47 @@ function adminUserFromSession(session) {
     permVersion: 1,
     lastLoginAt: new Date().toISOString(),
   };
+  tokenStorage.setUser(mapped);
+  return mapped;
 }
 
 const AuthContext = createContext(null);
 
 export function AuthProvider({ children }) {
-  const [user, setUser] = useState(null);
+  const [user, setUser] = useState(() => {
+    const saved = tokenStorage.getUser();
+    return saved && (tokenStorage.getAccessToken() || tokenStorage.getRefreshToken()) ? saved : null;
+  });
+  const [isHydrated, setIsHydrated] = useState(typeof window !== 'undefined');
   const [activeCityId, setActiveCityId] = useState('ALL');
   const [isLoading, setIsLoading] = useState(false);
   const [sessionExpiredModalVisible, setSessionExpiredModalVisible] = useState(false);
+
+  useEffect(() => {
+    const saved = tokenStorage.getUser();
+    const accessToken = tokenStorage.getAccessToken();
+    const refreshToken = tokenStorage.getRefreshToken();
+    if (saved && (accessToken || refreshToken)) {
+      setUser(saved);
+    }
+    setIsHydrated(true);
+
+    if (!accessToken && refreshToken) {
+      axios
+        .post(`${AUTH_BASE_URL}/token/refresh`, { refreshToken }, { withCredentials: true, timeout: 15000 })
+        .then((res) => {
+          const data = res.data?.data ?? res.data;
+          if (data?.accessToken) tokenStorage.setAccessToken(data.accessToken);
+          if (data?.refreshToken) tokenStorage.setRefreshToken(data.refreshToken);
+        })
+        .catch((err) => {
+          if (err?.response?.status === 401 || err?.response?.status === 403) {
+            tokenStorage.clearAccessToken();
+            setUser(null);
+          }
+        });
+    }
+  }, []);
 
   const sendOtp = useCallback(async (phone) => {
     setIsLoading(true);
@@ -100,6 +132,7 @@ export function AuthProvider({ children }) {
 
   const value = {
     user,
+    isHydrated,
     isAuthenticated: !!user,
     activeCityId,
     setActiveCityId,
