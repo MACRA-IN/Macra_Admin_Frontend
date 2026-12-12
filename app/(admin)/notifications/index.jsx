@@ -36,6 +36,8 @@ export default function NotificationsIndexPage() {
   const { data, isLoading } = useQuery({
     queryKey: ['campaignsList', activeCityId, statusFilter, search],
     queryFn: () => campaignsService.getCampaigns({ cityId: activeCityId, status: statusFilter, search }),
+    refetchInterval: 10000,
+    refetchOnWindowFocus: true,
   });
 
   const campaigns = data?.data || [];
@@ -323,7 +325,8 @@ export default function NotificationsIndexPage() {
                 <th style={{ padding: '12px 16px', fontWeight: 500 }}>Target audience</th>
                 <th style={{ padding: '12px 16px', fontWeight: 500 }}>City</th>
                 <th style={{ padding: '12px 16px', fontWeight: 500 }}>Recipients</th>
-                <th style={{ padding: '12px 16px', fontWeight: 500 }}>Open rate</th>
+                <th style={{ padding: '12px 16px', fontWeight: 500 }}>Pushes</th>
+                <th style={{ padding: '12px 16px', fontWeight: 500 }}>Open &amp; Click rate</th>
                 <th style={{ padding: '12px 16px', fontWeight: 500 }}>Conversions</th>
                 <th style={{ padding: '12px 16px', fontWeight: 500 }}>Status</th>
                 <th style={{ padding: '12px 16px', textAlign: 'right', fontWeight: 500 }}>Actions</th>
@@ -331,12 +334,28 @@ export default function NotificationsIndexPage() {
             </thead>
             <tbody>
               {isLoading ? (
-                <tr><td colSpan={8} style={{ padding: '16px', textAlign: 'center' }}>Loading campaigns…</td></tr>
+                <tr><td colSpan={9} style={{ padding: '16px', textAlign: 'center' }}>Loading campaigns…</td></tr>
               ) : campaigns.length === 0 ? (
-                <tr><td colSpan={8} style={{ padding: '16px', textAlign: 'center', color: 'var(--text-muted)' }}>No campaigns yet.</td></tr>
+                <tr><td colSpan={9} style={{ padding: '16px', textAlign: 'center', color: 'var(--text-muted)' }}>No campaigns yet.</td></tr>
               ) : null}
               {campaigns.map((camp) => {
-                const openRate = camp.sentCount > 0 ? ((camp.openedCount / camp.sentCount) * 100).toFixed(1) : '0.0';
+                const openRate = Number.isFinite(Number(camp.openRate))
+                  ? Number(camp.openRate).toFixed(1)
+                  : camp.sentCount > 0
+                  ? ((camp.openedCount / camp.sentCount) * 100).toFixed(1)
+                  : '0.0';
+                const clickDenominator = camp.channel === 'IN_APP_POPUP' ? camp.openedCount : camp.sentCount;
+                const clickRate = Number.isFinite(Number(camp.clickRate))
+                  ? Number(camp.clickRate).toFixed(1)
+                  : clickDenominator > 0
+                  ? ((camp.clickedCount / clickDenominator) * 100).toFixed(1)
+                  : '0.0';
+                const pushCount = Number.isFinite(Number(camp.pushCount))
+                  ? Number(camp.pushCount)
+                  : camp.sentAt || ['COMPLETED', 'ACTIVE'].includes(camp.status)
+                  ? 1
+                  : 0;
+                const repushCount = Number(camp.repushCount || 0);
                 const action = nextAction(camp);
 
                 return (
@@ -365,9 +384,25 @@ export default function NotificationsIndexPage() {
                         </div>
                       ) : null}
                     </td>
-                    <td style={{ padding: '12px 16px', fontWeight: 600, color: 'var(--text-strong, #111827)', fontVariantNumeric: 'tabular-nums' }}>
-                      {camp.channel === 'IN_APP_POPUP' ? `${camp.openedCount} views` : `${openRate}%`}
-                      <div style={{ fontSize: 11, color: 'var(--text-muted)', fontWeight: 400 }}>{camp.clickedCount} clicks</div>
+                    <td style={{ padding: '12px 16px', fontWeight: 600, fontVariantNumeric: 'tabular-nums', whiteSpace: 'nowrap' }}>
+                      <div>
+                        {pushCount} {pushCount === 1 ? 'time' : 'times'}
+                      </div>
+                      <div style={{ fontSize: 11, color: 'var(--text-muted)', fontWeight: 400 }}>
+                        {repushCount > 0
+                          ? `1 initial + ${repushCount} repush${repushCount === 1 ? '' : 'es'}`
+                          : camp.sentAt
+                          ? 'Initial push'
+                          : 'Not pushed yet'}
+                      </div>
+                    </td>
+                    <td style={{ padding: '12px 16px', fontWeight: 600, color: 'var(--text-strong, #111827)', fontVariantNumeric: 'tabular-nums', whiteSpace: 'nowrap' }}>
+                      {camp.channel === 'IN_APP_POPUP'
+                        ? `${camp.openedCount} views · ${clickRate}% CTR`
+                        : `${openRate}% open · ${clickRate}% CTR`}
+                      <div style={{ fontSize: 11, color: 'var(--text-muted)', fontWeight: 400 }}>
+                        {camp.openedCount} opened · {camp.clickedCount} {camp.clickedCount === 1 ? 'click' : 'clicks'}
+                      </div>
                     </td>
                     <td style={{ padding: '12px 16px', fontWeight: 600, fontVariantNumeric: 'tabular-nums' }}>
                       {camp.couponCode ? `${camp.conversionsCount} orders` : '—'}
