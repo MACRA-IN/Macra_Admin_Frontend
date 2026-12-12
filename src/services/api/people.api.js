@@ -66,7 +66,12 @@ export const campaignsApiService = {
   getCampaigns: ({ status, search } = {}) =>
     apiClient.get('/campaigns', { params: { status: status && status !== 'ALL' ? status : undefined, search: search || undefined } }).then(list),
   createCampaign: (campaign) => apiClient.post('/campaigns', campaign),
+  updateCampaign: (id, data) => apiClient.patch(`/campaigns/${id}`, data),
+  repushCampaign: (id, reason) => apiClient.post(`/campaigns/${id}/repush`, { reason }),
+  deleteCampaign: (id, reason) => apiClient.delete(`/campaigns/${id}`, { data: reason ? { reason } : undefined }),
   updateCampaignStatus: (id, status, reason) => apiClient.patch(`/campaigns/${id}/status`, { status, reason }),
+  sendTestPush: ({ title, body, target = 'CUSTOMERS', deepLink = '/notifications' }) =>
+    apiClient.post('/notifications/test-push', { title, body, target, deepLink }).then((res) => res.data || res),
 };
 
 /** Settings sections: general, operational, finance (paise), notifications. */

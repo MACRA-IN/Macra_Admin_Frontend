@@ -6,10 +6,14 @@ import { useAuth } from '../../../src/auth/AuthContext';
 import { useNotifications } from '../../../src/context/NotificationContext';
 import { campaignsService } from '../../../src/services';
 import { Button } from '../../../src/components/common/Button';
+import { Modal } from '../../../src/components/common/Modal';
+import { Input } from '../../../src/components/forms/Input';
+import { Textarea } from '../../../src/components/forms/Textarea';
+import { Select } from '../../../src/components/forms/Select';
 import { StatusBadge } from '../../../src/components/common/StatusBadge';
 import { PageHeader } from '../../../src/components/common/PageHeader';
 import { FilterBar } from '../../../src/components/common/FilterBar';
-import { Bell, Plus, Send, Radio, CheckCircle, AlertTriangle, Copy, ShieldCheck } from 'lucide-react';
+import { Bell, Plus, Send, Radio, Copy, RotateCw, Pencil, Trash2 } from 'lucide-react';
 
 export default function NotificationsIndexPage() {
   const router = useRouter();
@@ -25,6 +29,9 @@ export default function NotificationsIndexPage() {
   const [search, setSearch] = useState('');
   const [statusFilter, setStatusFilter] = useState('ALL');
   const [copiedToken, setCopiedToken] = useState(false);
+  const [editingCamp, setEditingCamp] = useState(null);
+  const [editForm, setEditForm] = useState({ title: '', message: '', couponCode: '', channel: 'PUSH_NOTIFICATION' });
+  const [deletingCamp, setDeletingCamp] = useState(null);
 
   const { data, isLoading } = useQuery({
     queryKey: ['campaignsList', activeCityId, statusFilter, search],
@@ -39,6 +46,49 @@ export default function NotificationsIndexPage() {
     onSuccess: () => queryClient.invalidateQueries({ queryKey: ['campaignsList'] }),
     onError: (err) => addToast({ type: 'error', title: 'Not updated', message: err?.message || 'Could not change the campaign.' }),
   });
+  const repushMutation = useMutation({
+    mutationFn: ({ id }) => campaignsService.repushCampaign(id, 'Repushed from admin console'),
+    onSuccess: (res) => {
+      queryClient.invalidateQueries({ queryKey: ['campaignsList'] });
+      const sent = res?.data || {};
+      addToast({
+        type: 'success',
+        title: 'Campaign repushed',
+        message: sent.channel === 'IN_APP_POPUP'
+          ? 'In-app popup re-activated for customers.'
+          : `Resent to ${sent.sentCount ?? 0} customers (${sent.deliveredCount ?? 0} device push · live mobile alerts emitted).`,
+      });
+    },
+    onError: (err) => addToast({ type: 'error', title: 'Repush failed', message: err?.message || 'Could not repush campaign.' }),
+  });
+  const editMutation = useMutation({
+    mutationFn: ({ id, data: patch }) => campaignsService.updateCampaign(id, patch),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['campaignsList'] });
+      setEditingCamp(null);
+      addToast({ type: 'success', title: 'Campaign updated', message: 'Changes saved to database.' });
+    },
+    onError: (err) => addToast({ type: 'error', title: 'Update failed', message: err?.message || 'Could not update campaign.' }),
+  });
+  const deleteMutation = useMutation({
+    mutationFn: ({ id }) => campaignsService.deleteCampaign(id, 'Deleted from admin console'),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['campaignsList'] });
+      setDeletingCamp(null);
+      addToast({ type: 'success', title: 'Campaign deleted', message: 'Removed from database.' });
+    },
+    onError: (err) => addToast({ type: 'error', title: 'Delete failed', message: err?.message || 'Could not delete campaign.' }),
+  });
+
+  const openEditModal = (camp) => {
+    setEditingCamp(camp);
+    setEditForm({
+      title: camp.title || '',
+      message: camp.message || '',
+      couponCode: camp.couponCode || '',
+      channel: camp.channel || 'PUSH_NOTIFICATION',
+    });
+  };
   // Next allowed action per status (mirrors the server's campaign state machine).
   const nextAction = (camp) => {
     if (camp.status === 'SCHEDULED') return { label: 'Pause', status: 'PAUSED' };
@@ -65,14 +115,14 @@ export default function NotificationsIndexPage() {
           <div style={{ display: 'flex', gap: '10px' }}>
             <Button
               variant="outline"
-              leftIcon={<Send size={15} />}
+              leftIcon={<Send size={16} strokeWidth={2.1} />}
               onClick={() => sendTestNotification('Live Admin Push', 'Instant operational push test from Macra Admin.')}
             >
               Test push alert
             </Button>
             <Button
               variant="primary"
-              leftIcon={<Plus size={15} />}
+              leftIcon={<Plus size={16} strokeWidth={2.2} />}
               onClick={() => router.push('/notifications/campaign-new')}
             >
               Create campaign
@@ -150,8 +200,8 @@ export default function NotificationsIndexPage() {
               <Button
                 variant="outline"
                 size="sm"
-                leftIcon={<Send size={14} />}
-                onClick={() => sendTestNotification('Kitchen Delay Alert', 'Chef Order MAC-00892 exceeded prep threshold.')}
+                leftIcon={<Send size={16} strokeWidth={2.1} />}
+                onClick={() => sendTestNotification('Kitchen Delay Alert', 'Chef Order MAC-00892 exceeded prep threshold.', { target: 'KITCHEN' })}
               >
                 Send kitchen alert
               </Button>
@@ -201,7 +251,10 @@ export default function NotificationsIndexPage() {
                   maxWidth: '380px',
                 }}
               >
-                {fcmToken || 'No token registered yet (click Enable browser notifications)'}
+                {fcmToken ||
+                  (permission === 'granted'
+                    ? 'Browser VAPID key not configured locally (customer push & in-app delivery handled by backend)'
+                    : 'No token registered yet (click Enable browser notifications)')}
               </code>
               {fcmToken && (
                 <button
@@ -288,9 +341,9 @@ export default function NotificationsIndexPage() {
 
                 return (
                   <tr key={camp.id} style={{ borderBottom: '1px solid var(--border, #E5E7EB)' }}>
-                    <td style={{ padding: '12px 16px' }}>
+                    <td style={{ padding: '12px 16px', maxWidth: 260 }}>
                       <div style={{ fontWeight: 600, color: 'var(--text-strong, #111827)' }}>{camp.title}</div>
-                      <div style={{ fontSize: '12px', color: 'var(--text-muted, #6B7280)', maxWidth: '300px', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                      <div style={{ fontSize: '12px', color: 'var(--text-muted, #6B7280)', maxWidth: '240px', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
                         {camp.message}
                       </div>
                     </td>
@@ -305,7 +358,11 @@ export default function NotificationsIndexPage() {
                     <td style={{ padding: '12px 16px', fontWeight: 600, fontVariantNumeric: 'tabular-nums' }}>
                       {camp.channel === 'IN_APP_POPUP' ? '—' : camp.sentCount.toLocaleString('en-IN')}
                       {camp.channel !== 'IN_APP_POPUP' && camp.sentCount > 0 ? (
-                        <div style={{ fontSize: 11, color: 'var(--text-muted)', fontWeight: 400 }}>{camp.deliveredCount} pushed to a device</div>
+                        <div style={{ fontSize: 11, color: 'var(--text-muted)', fontWeight: 400 }}>
+                          {camp.deliveredCount > 0
+                            ? `${camp.deliveredCount} pushed to a device`
+                            : '0 device tokens registered · delivered in-app'}
+                        </div>
                       ) : null}
                     </td>
                     <td style={{ padding: '12px 16px', fontWeight: 600, color: 'var(--text-strong, #111827)', fontVariantNumeric: 'tabular-nums' }}>
@@ -322,8 +379,27 @@ export default function NotificationsIndexPage() {
                       </StatusBadge>
                       {camp.lastError ? <div style={{ fontSize: 11, color: 'var(--danger)', maxWidth: 200 }}>{camp.lastError}</div> : null}
                     </td>
-                    <td style={{ padding: '12px 16px', textAlign: 'right' }}>
-                      <div style={{ display: 'inline-flex', gap: 8 }}>
+                    <td style={{ padding: '12px 16px', textAlign: 'right', whiteSpace: 'nowrap' }}>
+                      <div style={{ display: 'inline-flex', alignItems: 'center', gap: 8, flexWrap: 'nowrap', justifyContent: 'flex-end' }}>
+                        <Button
+                          size="sm"
+                          variant="primary"
+                          leftIcon={<RotateCw size={17} strokeWidth={2.2} />}
+                          isLoading={repushMutation.isPending && repushMutation.variables?.id === camp.id}
+                          onClick={() => repushMutation.mutate({ id: camp.id })}
+                          title="Repush notification to customers"
+                        >
+                          Repush
+                        </Button>
+                        <Button
+                          size="sm"
+                          variant="outline"
+                          leftIcon={<Pencil size={17} strokeWidth={2.2} />}
+                          onClick={() => openEditModal(camp)}
+                          title="Edit campaign"
+                        >
+                          Edit
+                        </Button>
                         {action ? (
                           <Button
                             size="sm"
@@ -335,10 +411,20 @@ export default function NotificationsIndexPage() {
                           </Button>
                         ) : null}
                         {['SCHEDULED', 'PAUSED', 'FAILED'].includes(camp.status) ? (
-                          <Button size="sm" variant="ghost" onClick={() => statusMutation.mutate({ id: camp.id, status: 'CANCELLED' })}>
+                          <Button size="sm" variant="outline" onClick={() => statusMutation.mutate({ id: camp.id, status: 'CANCELLED' })}>
                             Cancel
                           </Button>
                         ) : null}
+                        <Button
+                          size="sm"
+                          variant="outline"
+                          leftIcon={<Trash2 size={17} strokeWidth={2.2} />}
+                          onClick={() => setDeletingCamp(camp)}
+                          title="Delete campaign"
+                          style={{ color: '#DC2626', borderColor: '#FECACA', backgroundColor: '#FFFFFF' }}
+                        >
+                          Delete
+                        </Button>
                       </div>
                     </td>
                   </tr>
@@ -348,6 +434,90 @@ export default function NotificationsIndexPage() {
           </table>
         </div>
       </div>
+
+      {/* Edit Campaign Modal */}
+      <Modal
+        isOpen={Boolean(editingCamp)}
+        onClose={() => setEditingCamp(null)}
+        title="Edit Campaign"
+        maxWidth="520px"
+        footer={
+          <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 10 }}>
+            <Button variant="outline" onClick={() => setEditingCamp(null)}>Cancel</Button>
+            <Button
+              variant="primary"
+              isLoading={editMutation.isPending}
+              onClick={() => {
+                if (!editingCamp || !editForm.title.trim() || !editForm.message.trim()) return;
+                editMutation.mutate({
+                  id: editingCamp.id,
+                  data: {
+                    title: editForm.title.trim(),
+                    message: editForm.message.trim(),
+                    channel: editForm.channel,
+                    couponCode: editForm.couponCode.trim() ? editForm.couponCode.trim().toUpperCase() : null,
+                    reason: 'Edited campaign from admin console',
+                  },
+                });
+              }}
+            >
+              Save Changes
+            </Button>
+          </div>
+        }
+      >
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
+          <Input
+            label="Campaign Title"
+            value={editForm.title}
+            onChange={(e) => setEditForm((p) => ({ ...p, title: e.target.value }))}
+          />
+          <Textarea
+            label="Message Body"
+            rows={3}
+            value={editForm.message}
+            onChange={(e) => setEditForm((p) => ({ ...p, message: e.target.value }))}
+          />
+          <Select
+            label="Channel"
+            value={editForm.channel}
+            onChange={(e) => setEditForm((p) => ({ ...p, channel: e.target.value }))}
+          >
+            <option value="PUSH_NOTIFICATION">Push notification</option>
+            <option value="IN_APP_POPUP">In-app popup</option>
+          </Select>
+          <Input
+            label="Coupon Code (optional)"
+            value={editForm.couponCode}
+            onChange={(e) => setEditForm((p) => ({ ...p, couponCode: e.target.value.toUpperCase() }))}
+          />
+        </div>
+      </Modal>
+
+      {/* Delete Confirmation Modal */}
+      <Modal
+        isOpen={Boolean(deletingCamp)}
+        onClose={() => setDeletingCamp(null)}
+        title="Delete Campaign"
+        maxWidth="440px"
+        footer={
+          <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 10 }}>
+            <Button variant="outline" onClick={() => setDeletingCamp(null)}>Keep</Button>
+            <Button
+              variant="primary"
+              style={{ backgroundColor: '#DC2626', borderColor: '#DC2626' }}
+              isLoading={deleteMutation.isPending}
+              onClick={() => deletingCamp && deleteMutation.mutate({ id: deletingCamp.id })}
+            >
+              Delete Campaign
+            </Button>
+          </div>
+        }
+      >
+        <p style={{ margin: 0, color: 'var(--text-body, #374151)', fontSize: 14 }}>
+          Permanently delete <strong>{deletingCamp?.title}</strong> and its event history from the database? This cannot be undone.
+        </p>
+      </Modal>
     </div>
   );
 }

@@ -354,7 +354,7 @@ export default function RaidersIndexPage() {
                       <Button
                         size="sm"
                         variant="outline"
-                        leftIcon={<Pencil size={13} />}
+                        leftIcon={<Pencil size={16} strokeWidth={2.2} />}
                         onClick={() => openEditModal(r)}
                       >
                         Edit

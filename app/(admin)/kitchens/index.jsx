@@ -105,13 +105,20 @@ export default function KitchensIndexPage() {
             }}
           >
             <div>
-              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: '8px' }}>
-                <StatusBadge variant={getStatusVariant(k.status)}>
-                  {k.status}
-                </StatusBadge>
-                <div style={{ display: 'flex', alignItems: 'center', gap: '4px', fontSize: '13px', fontWeight: 600, color: '#D97706', fontVariantNumeric: 'tabular-nums' }}>
-                  <Star size={14} fill="#D97706" /> {k.rating}
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: '8px', gap: '8px', flexWrap: 'wrap' }}>
+                <div style={{ display: 'flex', alignItems: 'center', gap: '6px', flexWrap: 'wrap' }}>
+                  <StatusBadge variant={getStatusVariant(k.status)}>
+                    {k.status}
+                  </StatusBadge>
+                  {k.status === 'OPEN' && k.operatingHours && !k.operatingHours.isWithinOperatingHours && (
+                    <StatusBadge variant="warning">OUTSIDE HOURS</StatusBadge>
+                  )}
                 </div>
+                {k.rating != null && (
+                  <div style={{ display: 'flex', alignItems: 'center', gap: '4px', fontSize: '13px', fontWeight: 600, color: '#D97706', fontVariantNumeric: 'tabular-nums' }}>
+                    <Star size={14} fill="#D97706" /> {k.rating}
+                  </div>
+                )}
               </div>
 
               <h2 style={{ fontSize: '16px', fontWeight: 600, color: 'var(--text-strong, #111827)', marginTop: '4px' }}>
@@ -122,7 +129,12 @@ export default function KitchensIndexPage() {
               </p>
 
               <div style={{ display: 'flex', alignItems: 'center', gap: '6px', fontSize: '12px', color: 'var(--text-muted, #6B7280)', marginTop: '10px' }}>
-                <Clock size={14} /> Operating hours: {k.openedAt} - {k.closesAt}
+                <Clock size={14} /> Operating hours:{' '}
+                {k.operatingHours?.is24x7
+                  ? '24/7 Open'
+                  : k.openedAt && k.closesAt
+                  ? `${k.openedAt} - ${k.closesAt} IST`
+                  : 'Not set'}
               </div>
             </div>
 

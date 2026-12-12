@@ -1,5 +1,6 @@
 import React, { createContext, useContext, useState, useEffect, useCallback } from 'react';
 import { firebaseNotificationService } from '../services/notifications/firebaseNotifications';
+import { campaignsApiService } from '../services/api/people.api';
 import { useToast } from '../components/common/Toast';
 
 const NotificationContext = createContext(null);
@@ -109,18 +110,41 @@ export function NotificationProvider({ children }) {
     }
   }, [addToast]);
 
-  const sendTestNotification = useCallback((title, body) => {
-    const alert = firebaseNotificationService.dispatchTestAlert(
-      title || 'FCM Ops Dispatch Test',
-      body || 'Live operational push notification dispatched via Firebase Cloud Messaging.'
-    );
+  const sendTestNotification = useCallback(async (title, body, options = {}) => {
+    const resolvedTitle = title || 'FCM Ops Dispatch Test';
+    const resolvedBody = body || 'Live operational push notification dispatched via Macra.';
+    const target = options?.target || 'ALL';
+    const alert = firebaseNotificationService.dispatchTestAlert(resolvedTitle, resolvedBody);
     setNotifications((prev) => [alert, ...prev]);
     addToast({
       type: 'info',
       title: alert.title,
       message: alert.body,
-      durationMs: 5000,
+      durationMs: 4000,
     });
+    try {
+      const result = await campaignsApiService.sendTestPush({
+        title: resolvedTitle,
+        body: resolvedBody,
+        target,
+      });
+      addToast({
+        type: 'success',
+        title: 'Test alert dispatched to mobile & apps',
+        message:
+          target === 'KITCHEN'
+            ? 'Kitchen alert emitted to active kitchen terminals.'
+            : `Targeted ${result?.targeted ?? 0} customers (${result?.sent ?? 0} device push · live mobile alerts sent).`,
+        durationMs: 5000,
+      });
+    } catch (err) {
+      addToast({
+        type: 'warning',
+        title: 'Browser preview shown (backend push skipped)',
+        message: err?.message || 'Sign in as admin to push to mobile devices.',
+        durationMs: 5000,
+      });
+    }
     return alert;
   }, [addToast]);
 
