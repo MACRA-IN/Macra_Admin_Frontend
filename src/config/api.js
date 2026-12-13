@@ -5,7 +5,7 @@
  * When the auth URL is not set it is derived from the console URL.
  */
 export const API_BASE_URL =
-  process.env.EXPO_PUBLIC_API_BASE_URL || 'http://localhost:3000/api/v1/admin/console';
+  process.env.EXPO_PUBLIC_API_BASE_URL || 'https://api.34-100-197-170.sslip.io/api/v1/admin/console';
 
 export const AUTH_BASE_URL =
   process.env.EXPO_PUBLIC_AUTH_BASE_URL || API_BASE_URL.replace(/\/admin(\/console)?\/?$/, '/auth');
