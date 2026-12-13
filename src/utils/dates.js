@@ -55,6 +55,10 @@ export function formatDate(dateInput, mode = 'full') {
   });
 }
 
+export function formatDateTime(dateInput) {
+  return formatDate(dateInput, 'full');
+}
+
 /**
  * Format relative time (e.g. "5m ago", "Just now", "2h ago")
  * @param {string|Date} dateInput

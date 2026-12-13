@@ -33,7 +33,7 @@ export default function CustomerProfilePage() {
 
   const [isStatusModalOpen, setIsStatusModalOpen] = useState(false);
 
-  const { data: customerData, isLoading } = useQuery({
+  const { data: customerData, isLoading, isError, error, refetch } = useQuery({
     queryKey: ['customerDetail', id],
     queryFn: () => customersService.getCustomerById(id),
     enabled: Boolean(id),
@@ -67,8 +67,25 @@ export default function CustomerProfilePage() {
     },
   });
 
-  if (isLoading || !customer) {
+  if (isLoading) {
     return <div style={{ padding: '24px' }}>Loading customer profile...</div>;
+  }
+
+  if (isError || !customer) {
+    return (
+      <div style={{ padding: '24px', display: 'flex', flexDirection: 'column', gap: '12px', alignItems: 'flex-start' }}>
+        <h2 style={{ fontSize: '18px', fontWeight: 700, color: 'var(--text-strong, #1F1A1D)' }}>
+          Could not load customer profile
+        </h2>
+        <p style={{ fontSize: '13.5px', color: 'var(--text-muted, #6E636A)' }}>
+          {error?.message || 'Customer details could not be loaded. Please try again.'}
+        </p>
+        <div style={{ display: 'flex', gap: '10px' }}>
+          <Button variant="primary" onClick={() => refetch()}>Retry</Button>
+          <Button variant="outline" onClick={() => router.push('/customers')}>Back to Customers</Button>
+        </div>
+      </div>
+    );
   }
 
   const isSuspended = customer.status === 'SUSPENDED';
