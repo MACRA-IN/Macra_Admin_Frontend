@@ -45,19 +45,35 @@ import {
   Tooltip,
 } from 'recharts';
 
+const PERIOD_META = {
+  Overall: { short: 'Overall', phrase: 'overall', bucketHint: 'Daily gross order value (GOV) across all recorded days' },
+  Today: { short: 'Today', phrase: 'today', bucketHint: 'Hourly gross order value (GOV) today (IST)' },
+  Yesterday: { short: 'Yesterday', phrase: 'yesterday', bucketHint: 'Hourly gross order value (GOV) yesterday (IST)' },
+  'Last 7 Days': { short: '7d', phrase: 'in the last 7 days', bucketHint: 'Daily gross order value (GOV) over the last 7 days' },
+  'Last 30 Days': { short: '30d', phrase: 'in the last 30 days', bucketHint: 'Daily gross order value (GOV) over the last 30 days' },
+};
+
+function formatCompactRupees(paiseVal) {
+  const rs = (Number(paiseVal) || 0) / 100;
+  if (rs >= 100000) return `₹${(rs / 100000).toFixed(1)}L`;
+  if (rs >= 1000) return `₹${(rs / 1000).toFixed(rs >= 10000 ? 0 : 1)}k`;
+  return `₹${Math.round(rs)}`;
+}
+
 export default function DashboardPage() {
   const router = useRouter();
   const { user, activeCityId } = useAuth();
   const [period, setPeriod] = useState('Today');
+  const periodMeta = PERIOD_META[period] || PERIOD_META.Today;
 
   const { data: metricsData, isLoading: isMetricsLoading } = useQuery({
     queryKey: ['dashboardMetrics', activeCityId, period],
-    queryFn: () => dashboardService.getMetrics(activeCityId),
+    queryFn: () => dashboardService.getMetrics(activeCityId, period),
   });
 
   const { data: recentOrdersData, isLoading: isOrdersLoading } = useQuery({
-    queryKey: ['recentOrders', activeCityId],
-    queryFn: () => ordersService.getOrders({ cityId: activeCityId, limit: 6 }),
+    queryKey: ['recentOrders', activeCityId, period],
+    queryFn: () => ordersService.getOrders({ cityId: activeCityId, period, limit: 6 }),
   });
 
   const metrics = metricsData?.data;
@@ -92,8 +108,8 @@ export default function DashboardPage() {
         title="Operational overview"
         subtitle="Real-time orders, cloud-kitchen status and delivery telemetry across active hubs"
         actions={
-          <div style={{ display: 'flex', gap: '4px', backgroundColor: '#F3F4F6', padding: '3px', borderRadius: '6px' }}>
-            {['Today', 'Yesterday', 'Last 7 Days', 'Last 30 Days'].map((p) => (
+          <div style={{ display: 'flex', gap: '4px', flexWrap: 'wrap', backgroundColor: '#F3F4F6', padding: '3px', borderRadius: '6px' }}>
+            {['Overall', 'Today', 'Yesterday', 'Last 7 Days', 'Last 30 Days'].map((p) => (
               <button
                 key={p}
                 type="button"
@@ -164,7 +180,7 @@ export default function DashboardPage() {
       {/* Executive KPI Cards Grid */}
       <div className={styles.kpiGrid}>
         <KpiCard
-          title="Revenue (7d)"
+          title={`Revenue (${periodMeta.short})`}
           value={formatCurrency(metrics?.totalRevenuePaise ?? 0)}
           icon={<IndianRupee size={20} />}
           isLoading={isMetricsLoading}
@@ -173,10 +189,11 @@ export default function DashboardPage() {
           title="Average Order Value"
           value={formatCurrency(metrics?.averageOrderValuePaise ?? 0)}
           icon={<TrendingUp size={20} />}
+          periodLabel={periodMeta.phrase}
           isLoading={isMetricsLoading}
         />
         <KpiCard
-          title="Orders (7d)"
+          title={`Orders (${periodMeta.short})`}
           value={formatNumber(totalOrdersCount)}
           icon={<ShoppingBag size={20} />}
           isLoading={isMetricsLoading}
@@ -185,14 +202,14 @@ export default function DashboardPage() {
           title="Completed Orders"
           value={formatNumber(completedCount)}
           icon={<CheckCircle2 size={20} />}
-          periodLabel="delivered"
+          periodLabel={`delivered ${periodMeta.phrase}`}
           isLoading={isMetricsLoading}
         />
         <KpiCard
           title="In Progress"
           value={formatNumber(pendingCount)}
           icon={<Activity size={20} />}
-          periodLabel="active orders"
+          periodLabel={`active ${periodMeta.phrase}`}
           isLoading={isMetricsLoading}
         />
         <KpiCard
@@ -206,36 +223,39 @@ export default function DashboardPage() {
           title="Active Cloud Kitchens"
           value={`${metrics?.activeKitchensCount ?? 0} / ${metrics?.totalKitchensCount ?? 0}`}
           icon={<Store size={20} />}
+          periodLabel="live hub status"
           isLoading={isMetricsLoading}
         />
         <KpiCard
           title="Online Raiders"
           value={`${metrics?.onlineRaidersCount ?? 0} / ${metrics?.totalRaidersCount ?? 0}`}
           icon={<Bike size={20} />}
+          periodLabel="live fleet status"
           isLoading={isMetricsLoading}
         />
         <KpiCard
           title="On-Time Delivery Rate"
           value={metrics?.onTimeDeliveryRate == null ? '—' : `${metrics.onTimeDeliveryRate}%`}
           icon={<Clock size={20} />}
-          periodLabel="within 35 mins"
+          periodLabel={`within 35 mins (${periodMeta.short})`}
           isLoading={isMetricsLoading}
         />
         <KpiCard
           title="Open Support Tickets"
           value={String(metrics?.openTicketsCount ?? 0)}
           icon={<Headphones size={20} />}
+          periodLabel={periodMeta.phrase}
           isLoading={isMetricsLoading}
         />
         <KpiCard
           title="COD Awaiting Collection"
           value={formatCurrency(metrics?.codPendingCollection?.amountPaise ?? 0)}
           icon={<IndianRupee size={20} />}
-          periodLabel={`${metrics?.codPendingCollection?.count ?? 0} orders`}
+          periodLabel={`${metrics?.codPendingCollection?.count ?? 0} orders (${periodMeta.short})`}
           isLoading={isMetricsLoading}
         />
         <KpiCard
-          title="Active Customers (7d)"
+          title={`Active Customers (${periodMeta.short})`}
           value={formatNumber(metrics?.activeCustomersCount ?? 0)}
           icon={<Activity size={20} />}
           periodLabel={metrics?.deliveryFailedCount ? `${metrics.deliveryFailedCount} failed deliveries` : 'ordering customers'}
@@ -247,21 +267,21 @@ export default function DashboardPage() {
       <div className={styles.chartsGrid}>
         <ChartCard
           title="Revenue trend"
-          subtitle="Daily gross order value (GOV) over the selected period"
+          subtitle={periodMeta.bucketHint}
         >
           <BklitAreaChart
             data={metrics?.revenueTrend || []}
             xDataKey="name"
             series={[{ key: 'revenue', name: 'Gross Revenue', color: 'var(--chart-1, #FF2B85)' }]}
             valueFormatter={(val) => `₹${(val / 100).toLocaleString('en-IN')}`}
-            yTickFormatter={(val) => `₹${val / 100000}L`}
+            yTickFormatter={formatCompactRupees}
             height={260}
           />
         </ChartCard>
 
         <ChartCard
           title="Order pipeline funnel"
-          subtitle="Orders distributed by fulfillment stage (last 7 days)"
+          subtitle={`Orders distributed by fulfillment stage (${periodMeta.phrase})`}
         >
           <BklitBarChart
             data={funnel.map((f) => ({ name: f.status, count: f.count }))}
@@ -279,7 +299,7 @@ export default function DashboardPage() {
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(360px, 1fr))', gap: '20px' }}>
         <ChartCard
           title="Order status mix"
-          subtitle="Order count distribution by stage over the last 7 days"
+          subtitle={`Order count distribution by stage (${periodMeta.phrase})`}
         >
           {statusMixData.length > 0 ? (
             <BklitDonutChart
@@ -295,14 +315,14 @@ export default function DashboardPage() {
             />
           ) : (
             <div style={{ height: '220px', display: 'flex', alignItems: 'center', justifyContent: 'center', color: 'var(--text-muted, #6B7280)', fontSize: '13px' }}>
-              No orders recorded in the last 7 days.
+              No orders recorded {periodMeta.phrase}.
             </div>
           )}
         </ChartCard>
 
         <ChartCard
           title="Top recipe sales volume"
-          subtitle="Portion volume sold today across top macro meal preparations"
+          subtitle={`Portion volume sold ${periodMeta.phrase} across macro meals`}
         >
           <BklitBarChart
             data={(metrics?.trendingDishes || []).map((d) => ({
@@ -389,9 +409,9 @@ export default function DashboardPage() {
         <section className={styles.chartCard}>
           <div className={styles.chartHeader}>
             <div>
-              <h2 className={styles.chartTitle}>Daily Trending Dishes</h2>
+              <h2 className={styles.chartTitle}>Trending Dishes ({periodMeta.short})</h2>
               <span style={{ fontSize: '12px', color: 'var(--text-muted, #6E636A)' }}>
-                Ranked by volume sold today
+                Ranked by volume sold {periodMeta.phrase}
               </span>
             </div>
             <Flame size={18} color="#FF2B85" />

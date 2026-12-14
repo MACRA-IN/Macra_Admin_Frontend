@@ -17,7 +17,15 @@ import {
   ORDER_STATUS_LABELS,
   ORDER_STATUS_VARIANTS,
 } from '../../../src/config/orderStatus';
-import { Search, Download, AlertTriangle, Star } from 'lucide-react';
+import { Search, Download, AlertTriangle, Star, Calendar, X } from 'lucide-react';
+
+const DATE_PRESETS = [
+  { id: 'ALL', label: 'Overall' },
+  { id: 'TODAY', label: 'Today' },
+  { id: 'YESTERDAY', label: 'Yesterday' },
+  { id: 'LAST_7_DAYS', label: 'Last 7 Days' },
+  { id: 'LAST_30_DAYS', label: 'Last 30 Days' },
+];
 
 export default function OrdersIndexPage() {
   const router = useRouter();
@@ -27,6 +35,9 @@ export default function OrdersIndexPage() {
 
   const [statusFilter, setStatusFilter] = useState('ALL');
   const [isDelayedOnly, setIsDelayedOnly] = useState(false);
+  const [datePeriod, setDatePeriod] = useState('ALL');
+  const [dateFrom, setDateFrom] = useState('');
+  const [dateTo, setDateTo] = useState('');
   const [search, setSearch] = useState('');
   const [selectedIds, setSelectedIds] = useState([]);
   const [page, setPage] = useState(1);
@@ -35,12 +46,15 @@ export default function OrdersIndexPage() {
   const [cancelModalOrder, setCancelModalOrder] = useState(null);
 
   const { data, isLoading } = useQuery({
-    queryKey: ['ordersList', activeCityId, statusFilter, isDelayedOnly, search, page],
+    queryKey: ['ordersList', activeCityId, statusFilter, isDelayedOnly, datePeriod, dateFrom, dateTo, search, page],
     queryFn: () =>
       ordersService.getOrders({
         cityId: activeCityId,
         status: statusFilter,
         isDelayed: isDelayedOnly,
+        period: datePeriod !== 'ALL' && datePeriod !== 'CUSTOM' ? datePeriod : undefined,
+        dateFrom: dateFrom || undefined,
+        dateTo: dateTo || undefined,
         search,
         page,
         limit: 10,
@@ -307,16 +321,116 @@ export default function OrdersIndexPage() {
           </button>
         </div>
 
-        <div style={{ width: '100%', maxWidth: '400px' }}>
-          <Input
-            placeholder="Search by Order ID, Customer, Phone or Address..."
-            leftIcon={<Search size={16} />}
-            value={search}
-            onChange={(e) => {
-              setSearch(e.target.value);
-              setPage(1);
-            }}
-          />
+        <div style={{ display: 'flex', flexWrap: 'wrap', gap: '12px', alignItems: 'center', justifyContent: 'space-between' }}>
+          <div style={{ width: '100%', maxWidth: '360px' }}>
+            <Input
+              placeholder="Search by Order ID, Customer, Phone or Address..."
+              leftIcon={<Search size={16} />}
+              value={search}
+              onChange={(e) => {
+                setSearch(e.target.value);
+                setPage(1);
+              }}
+            />
+          </div>
+
+          <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: '8px' }}>
+            <div style={{ display: 'flex', gap: '4px', backgroundColor: '#F3F4F6', padding: '3px', borderRadius: '6px' }}>
+              {DATE_PRESETS.map((preset) => (
+                <button
+                  key={preset.id}
+                  type="button"
+                  onClick={() => {
+                    setDatePeriod(preset.id);
+                    setDateFrom('');
+                    setDateTo('');
+                    setPage(1);
+                  }}
+                  style={{
+                    padding: '5px 10px',
+                    borderRadius: '4px',
+                    border: 'none',
+                    backgroundColor: datePeriod === preset.id ? '#FFFFFF' : 'transparent',
+                    color: datePeriod === preset.id ? '#111827' : '#6B7280',
+                    fontWeight: datePeriod === preset.id ? 600 : 500,
+                    fontSize: '12px',
+                    cursor: 'pointer',
+                    whiteSpace: 'nowrap',
+                    boxShadow: datePeriod === preset.id ? '0 1px 2px rgba(0,0,0,0.06)' : 'none',
+                  }}
+                >
+                  {preset.label}
+                </button>
+              ))}
+            </div>
+
+            <div style={{ display: 'inline-flex', alignItems: 'center', gap: '6px', flexWrap: 'wrap' }}>
+              <Calendar size={14} color="#6B7280" />
+              <input
+                type="date"
+                aria-label="Filter from date"
+                value={dateFrom}
+                onChange={(e) => {
+                  setDateFrom(e.target.value);
+                  setDatePeriod(e.target.value || dateTo ? 'CUSTOM' : 'ALL');
+                  setPage(1);
+                }}
+                style={{
+                  padding: '5px 8px',
+                  borderRadius: '6px',
+                  border: '1px solid var(--border, #E5E7EB)',
+                  fontSize: '12.5px',
+                  color: '#111827',
+                  backgroundColor: '#FFFFFF',
+                }}
+              />
+              <span style={{ fontSize: '12px', color: '#6B7280' }}>to</span>
+              <input
+                type="date"
+                aria-label="Filter to date"
+                value={dateTo}
+                onChange={(e) => {
+                  setDateTo(e.target.value);
+                  setDatePeriod(dateFrom || e.target.value ? 'CUSTOM' : 'ALL');
+                  setPage(1);
+                }}
+                style={{
+                  padding: '5px 8px',
+                  borderRadius: '6px',
+                  border: '1px solid var(--border, #E5E7EB)',
+                  fontSize: '12.5px',
+                  color: '#111827',
+                  backgroundColor: '#FFFFFF',
+                }}
+              />
+              {(dateFrom || dateTo || datePeriod !== 'ALL') && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setDatePeriod('ALL');
+                    setDateFrom('');
+                    setDateTo('');
+                    setPage(1);
+                  }}
+                  title="Clear date filter"
+                  style={{
+                    display: 'inline-flex',
+                    alignItems: 'center',
+                    gap: '4px',
+                    padding: '5px 8px',
+                    borderRadius: '6px',
+                    border: '1px solid var(--border, #E5E7EB)',
+                    backgroundColor: '#F9FAFB',
+                    color: '#374151',
+                    fontSize: '12px',
+                    cursor: 'pointer',
+                  }}
+                >
+                  <X size={13} /> Clear
+                </button>
+              )}
+            </div>
+          </div>
         </div>
       </div>
 
