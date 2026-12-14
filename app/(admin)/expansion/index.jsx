@@ -195,8 +195,27 @@ export default function ExpansionIndexPage() {
                     </div>
 
                     <div style={{ fontSize: '12px', color: 'var(--text-muted, #6B7280)', fontWeight: 500, fontVariantNumeric: 'tabular-nums' }}>
-                      <strong style={{ color: 'var(--text-strong, #111827)' }}>{cluster.requestCount}</strong> customer requests
+                      <strong style={{ color: 'var(--text-strong, #111827)' }}>{cluster.requestCount}</strong> customer {cluster.requestCount === 1 ? 'request' : 'requests'}
+                      {cluster.city ? ` · ${cluster.city}` : ''}
                     </div>
+
+                    {(cluster.lat != null && cluster.lng != null) || cluster.lastRequestedAt ? (
+                      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontSize: '11px', color: 'var(--text-muted, #6B7280)', gap: '8px', flexWrap: 'wrap' }}>
+                        {cluster.lat != null && cluster.lng != null ? (
+                          <a
+                            href={`https://www.google.com/maps/search/?api=1&query=${cluster.lat},${cluster.lng}`}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            style={{ color: '#FF2B85', fontWeight: 600, textDecoration: 'none' }}
+                          >
+                            📍 {Number(cluster.lat).toFixed(4)}, {Number(cluster.lng).toFixed(4)}
+                          </a>
+                        ) : <span />}
+                        {cluster.lastRequestedAt ? (
+                          <span>{new Date(cluster.lastRequestedAt).toLocaleDateString('en-IN', { day: 'numeric', month: 'short' })}</span>
+                        ) : null}
+                      </div>
+                    ) : null}
 
                     {cluster.notes && (
                       <p style={{ fontSize: '12px', color: 'var(--text-body, #374151)', lineHeight: '1.4' }}>
@@ -360,15 +379,16 @@ function ExpansionRequestsTable() {
                 <th style={cell}>LOCALITY</th>
                 <th style={cell}>PINCODE</th>
                 <th style={cell}>CITY / STATE</th>
+                <th style={cell}>COORDINATES</th>
                 <th style={cell}>REQUESTER</th>
                 <th style={cell}>AREA STATUS</th>
               </tr>
             </thead>
             <tbody>
               {isLoading ? (
-                <tr><td style={cell} colSpan={6}>Loading…</td></tr>
+                <tr><td style={cell} colSpan={7}>Loading…</td></tr>
               ) : rows.length === 0 ? (
-                <tr><td style={{ ...cell, color: 'var(--text-muted)' }} colSpan={6}>No requests match these filters.</td></tr>
+                <tr><td style={{ ...cell, color: 'var(--text-muted)' }} colSpan={7}>No requests match these filters.</td></tr>
               ) : (
                 rows.map((r) => (
                   <tr key={r.id} style={{ borderBottom: '1px solid var(--border)' }}>
@@ -376,6 +396,18 @@ function ExpansionRequestsTable() {
                     <td style={cell}>{r.locality || '—'}{r.addressLine ? <div style={{ fontSize: '12px', color: 'var(--text-muted)' }}>{r.addressLine}</div> : null}</td>
                     <td style={cell}>{r.pincode}</td>
                     <td style={cell}>{[r.city, r.state].filter(Boolean).join(', ') || '—'}</td>
+                    <td style={cell}>
+                      {r.lat != null && r.lng != null ? (
+                        <a
+                          href={`https://www.google.com/maps/search/?api=1&query=${r.lat},${r.lng}`}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          style={{ color: '#FF2B85', fontWeight: 500, textDecoration: 'none', fontSize: '12.5px' }}
+                        >
+                          {Number(r.lat).toFixed(4)}, {Number(r.lng).toFixed(4)}
+                        </a>
+                      ) : '—'}
+                    </td>
                     <td style={cell}>{r.isGuest ? 'Guest' : `Customer #${r.customerId}`}{r.contactPhoneMasked ? ` · ${r.contactPhoneMasked}` : ''}</td>
                     <td style={cell}>
                       <StatusBadge variant={EXPANSION_STATUS_VARIANTS[r.areaStatus] || 'muted'}>
