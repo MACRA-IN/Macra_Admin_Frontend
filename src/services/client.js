@@ -27,6 +27,31 @@ apiClient.interceptors.request.use(
   (error) => Promise.reject(error)
 );
 
+let refreshInFlight = null;
+
+export async function refreshAccessToken() {
+  if (refreshInFlight) return refreshInFlight;
+  refreshInFlight = (async () => {
+    const refreshToken = tokenStorage.getRefreshToken();
+    if (!refreshToken) throw new Error('No active session');
+    const refreshResponse = await axios.post(
+      `${AUTH_BASE_URL}/token/refresh`,
+      { refreshToken },
+      { withCredentials: true }
+    );
+    const newToken = refreshResponse.data?.data?.accessToken;
+    if (!newToken) throw new Error('Failed to refresh access token');
+    tokenStorage.setAccessToken(newToken);
+    if (refreshResponse.data?.data?.refreshToken) {
+      tokenStorage.setRefreshToken(refreshResponse.data.data.refreshToken);
+    }
+    return newToken;
+  })().finally(() => {
+    refreshInFlight = null;
+  });
+  return refreshInFlight;
+}
+
 // Response Interceptor: Normalize errors & handle 401 token refresh
 apiClient.interceptors.response.use(
   (response) => response.data,
@@ -37,19 +62,8 @@ apiClient.interceptors.response.use(
     if (error.response?.status === 401 && !originalRequest._retry) {
       originalRequest._retry = true;
       try {
-        const refreshToken = tokenStorage.getRefreshToken();
-        if (!refreshToken) throw new Error('No active session');
-        const refreshResponse = await axios.post(
-          `${AUTH_BASE_URL}/token/refresh`,
-          { refreshToken },
-          { withCredentials: true }
-        );
-        const newToken = refreshResponse.data?.data?.accessToken;
+        const newToken = await refreshAccessToken();
         if (newToken) {
-          tokenStorage.setAccessToken(newToken);
-          if (refreshResponse.data?.data?.refreshToken) {
-            tokenStorage.setRefreshToken(refreshResponse.data.data.refreshToken);
-          }
           originalRequest.headers.Authorization = `Bearer ${newToken}`;
           return apiClient(originalRequest);
         }

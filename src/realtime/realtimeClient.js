@@ -1,6 +1,7 @@
 import { io } from 'socket.io-client';
 import { API_BASE_URL } from '../config/api';
 import { tokenStorage } from '../auth/tokenStorage';
+import { refreshAccessToken } from '../services/client';
 
 /**
  * Realtime client (Socket.IO to the Macra server, authenticated with the staff access token).
@@ -39,7 +40,7 @@ class RealtimeClient {
   connect() {
     if (this.socket || !tokenStorage.getAccessToken()) return;
     this.socket = io(socketOrigin(), {
-      transports: ['websocket', 'polling'],
+      transports: ['polling', 'websocket'],
       // Read the token on every (re)connect so refreshed tokens are used.
       auth: (cb) => cb({ token: tokenStorage.getAccessToken() }),
       reconnection: true,
@@ -55,6 +56,17 @@ class RealtimeClient {
     this.socket.on('kitchen:coverage-updated', (payload) => this.emitLocal('kitchen:coverage-updated', payload));
     this.socket.on('connect', () => this.emitLocal('connection', { connected: true }));
     this.socket.on('disconnect', (reason) => this.emitLocal('connection', { connected: false, reason }));
+    this.socket.on('connect_error', (err) => {
+      this.emitLocal('connection', { connected: false, reason: err?.message || 'connect_error' });
+      const msg = String(err?.message || '').toLowerCase();
+      if ((msg.includes('token') || msg.includes('auth')) && !this._refreshing) {
+        this._refreshing = refreshAccessToken()
+          .catch(() => this.disconnect())
+          .finally(() => {
+            this._refreshing = null;
+          });
+      }
+    });
   }
 
   subscribe(channel, callback) {
