@@ -418,7 +418,9 @@ export default function OrderDetailPage() {
           >
             <option value="">-- Choose Active Raider --</option>
             {raiders.filter(r => r.status !== 'OFFLINE').map((r) => (
-              <option key={r.id} value={r.id}>{r.name} ({r.status} - {r.batteryLevelPercent}% battery)</option>
+              <option key={r.id} value={r.id}>
+                {r.name} ({r.status}{r.activeOrderCount > 0 ? ` · ${r.activeOrderCount} active` : r.activeOrderId ? ` · ${r.activeOrderId}` : ''})
+              </option>
             ))}
           </Select>
           <Textarea
