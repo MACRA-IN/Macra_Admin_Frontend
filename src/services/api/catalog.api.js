@@ -8,5 +8,7 @@ export const catalogApiService = {
   publishDish: (dishId, reason) => apiClient.post(`/catalog/dishes/${dishId}/publish`, { reason }),
   getCategories: () => apiClient.get('/catalog/categories'),
   createCategory: (data) => apiClient.post('/catalog/categories', data),
+  updateCategory: (categoryId, data) => apiClient.put(`/catalog/categories/${categoryId}`, data),
+  deleteCategory: (categoryId) => apiClient.delete(`/catalog/categories/${categoryId}`),
 };
 
