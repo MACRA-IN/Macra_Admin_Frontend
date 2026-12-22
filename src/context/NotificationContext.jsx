@@ -65,6 +65,7 @@ export function NotificationProvider({ children }) {
     setNotifications(firebaseNotificationService.getStoredNotifications());
 
     // Bind foreground FCM subscriber
+    let cancelled = false;
     let unsubscribe = null;
     firebaseNotificationService.subscribeForeground((notif) => {
       setNotifications((prev) => [notif, ...prev]);
@@ -72,13 +73,20 @@ export function NotificationProvider({ children }) {
         type: 'info',
         title: notif.title,
         message: notif.body,
-        durationMs: 6000,
+        duration: 6000,
       });
     }).then((unsub) => {
-      unsubscribe = unsub;
+      if (cancelled && typeof unsub === 'function') {
+        unsub();
+      } else {
+        unsubscribe = unsub;
+      }
     });
 
     return () => {
+      cancelled = true;
+      window.removeEventListener('pointerdown', unlockAdminAudio);
+      window.removeEventListener('keydown', unlockAdminAudio);
       if (typeof unsubscribe === 'function') {
         unsubscribe();
       }

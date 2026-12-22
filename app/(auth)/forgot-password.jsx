@@ -45,38 +45,53 @@ export default function ForgotPasswordPage() {
           </Link>
 
           <div className={styles.formHeader}>
-            <h2>Reset Password</h2>
-            <p>Enter your corporate admin email to receive a password reset link.</p>
+            <h2>Account Recovery</h2>
+            <p>
+              Macra Admin uses authorized mobile OTP sign-in. Self-service password reset links are not enabled for security reasons.
+            </p>
           </div>
 
-          {submitted ? (
-            <div
+          <div
+            style={{
+              backgroundColor: '#FFF1F6',
+              border: '1px solid #FFCAE4',
+              padding: '16px',
+              borderRadius: '8px',
+              display: 'flex',
+              flexDirection: 'column',
+              gap: '10px',
+            }}
+          >
+            <div style={{ display: 'flex', alignItems: 'center', gap: '8px', color: 'var(--pink-700, #C91666)', fontWeight: 600 }}>
+              <CheckCircle2 size={18} /> Unable to access your account?
+            </div>
+            <p style={{ fontSize: '13px', color: 'var(--text-body)', lineHeight: 1.5 }}>
+              This application is exclusively available to authorized Macra team members. Please sign in with your registered mobile OTP or contact the Macra team for assistance with account access.
+            </p>
+            <a
+              href="mailto:support@macrafood.in?subject=Macra%20Admin%20Access%20Support"
               style={{
-                backgroundColor: 'var(--success-bg)',
-                border: '1px solid #BBF7D0',
-                padding: '16px',
-                borderRadius: '8px',
-                display: 'flex',
-                flexDirection: 'column',
-                gap: '8px',
+                color: 'var(--pink-700, #C91666)',
+                fontWeight: 600,
+                fontSize: '13px',
+                textDecoration: 'underline',
               }}
             >
-              <div style={{ display: 'flex', alignItems: 'center', gap: '8px', color: 'var(--success)', fontWeight: 600 }}>
-                <CheckCircle2 size={18} /> Password Reset Link Sent
-              </div>
-              <p style={{ fontSize: '13px', color: 'var(--text-body)' }}>
-                If an active account exists for <strong>{email}</strong>, you will receive instructions within 2 minutes.
-              </p>
-              <Button
-                variant="outline"
-                size="sm"
-                onClick={() => router.replace('/(auth)/login')}
-                style={{ marginTop: '8px' }}
-              >
-                Return to Login
-              </Button>
-            </div>
-          ) : (
+              Contact Macra: support@macrafood.in
+            </a>
+            <Button
+              variant="primary"
+              size="sm"
+              onClick={() => router.replace('/(auth)/login')}
+              style={{ marginTop: '4px' }}
+            >
+              Return to OTP Sign In
+            </Button>
+          </div>
+          {false && submitted && (
+            <div />
+          )}
+          {false && (
             <form className={styles.form} onSubmit={handleSubmit}>
               <Input
                 label="Admin Email Address"

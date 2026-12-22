@@ -5,6 +5,7 @@ import { useAuth } from '../../../src/auth/AuthContext';
 import { financeService } from '../../../src/services';
 import { formatCurrency } from '../../../src/utils/format';
 import { KpiCard } from '../../../src/components/common/KpiCard';
+import { AnimatedNumber } from '../../../src/components/common/AnimatedNumber';
 import { Button } from '../../../src/components/common/Button';
 import { IndianRupee, ArrowRight, ShieldCheck, Scale, RefreshCcw, FileText } from 'lucide-react';
 
@@ -58,22 +59,22 @@ export default function FinanceOverviewPage() {
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: '16px' }}>
         <KpiCard
           title="Gross Order Value (GOV)"
-          value={formatCurrency(summary?.grossOrderValuePaise ?? 0)}
+          value={<AnimatedNumber value={summary?.grossOrderValuePaise ?? 0} formatter={formatCurrency} />}
           periodLabel={`${summary?.capturedOrdersCount ?? 0} paid & COD orders`}
         />
         <KpiCard
           title="Promotional Discounts"
-          value={formatCurrency(summary?.totalDiscountsPaise ?? 0)}
+          value={<AnimatedNumber value={summary?.totalDiscountsPaise ?? 0} formatter={formatCurrency} />}
           periodLabel="Coupons absorbed"
         />
         <KpiCard
           title="Processed Refunds"
-          value={formatCurrency(summary?.customerRefundsPaise ?? 0)}
+          value={<AnimatedNumber value={summary?.customerRefundsPaise ?? 0} formatter={formatCurrency} />}
           periodLabel="Razorpay refunds"
         />
         <KpiCard
           title="COD Cash Collected"
-          value={formatCurrency(summary?.codCollectedPaise ?? 0)}
+          value={<AnimatedNumber value={summary?.codCollectedPaise ?? 0} formatter={formatCurrency} />}
           periodLabel={`${summary?.codCollectedCount ?? 0} orders · ${formatCurrency(summary?.codSettledPaise ?? 0)} settled`}
         />
       </div>

@@ -5,6 +5,7 @@ import { useAuth } from '../../src/auth/AuthContext';
 import { dashboardService, ordersService } from '../../src/services';
 import { formatCurrency, formatNumber } from '../../src/utils/format';
 import { KpiCard } from '../../src/components/common/KpiCard';
+import { AnimatedNumber } from '../../src/components/common/AnimatedNumber';
 import { StatusBadge } from '../../src/components/common/StatusBadge';
 import {
   ChartCard,
@@ -181,68 +182,82 @@ export default function DashboardPage() {
       <div className={styles.kpiGrid}>
         <KpiCard
           title={`Revenue (${periodMeta.short})`}
-          value={formatCurrency(metrics?.totalRevenuePaise ?? 0)}
+          value={<AnimatedNumber value={metrics?.totalRevenuePaise ?? 0} formatter={formatCurrency} />}
           icon={<IndianRupee size={20} />}
           isLoading={isMetricsLoading}
         />
         <KpiCard
           title="Average Order Value"
-          value={formatCurrency(metrics?.averageOrderValuePaise ?? 0)}
+          value={<AnimatedNumber value={metrics?.averageOrderValuePaise ?? 0} formatter={formatCurrency} />}
           icon={<TrendingUp size={20} />}
           periodLabel={periodMeta.phrase}
           isLoading={isMetricsLoading}
         />
         <KpiCard
           title={`Orders (${periodMeta.short})`}
-          value={formatNumber(totalOrdersCount)}
+          value={<AnimatedNumber value={totalOrdersCount} formatter={formatNumber} />}
           icon={<ShoppingBag size={20} />}
           isLoading={isMetricsLoading}
         />
         <KpiCard
           title="Completed Orders"
-          value={formatNumber(completedCount)}
+          value={<AnimatedNumber value={completedCount} formatter={formatNumber} />}
           icon={<CheckCircle2 size={20} />}
           periodLabel={`delivered ${periodMeta.phrase}`}
           isLoading={isMetricsLoading}
         />
         <KpiCard
           title="In Progress"
-          value={formatNumber(pendingCount)}
+          value={<AnimatedNumber value={pendingCount} formatter={formatNumber} />}
           icon={<Activity size={20} />}
           periodLabel={`active ${periodMeta.phrase}`}
           isLoading={isMetricsLoading}
         />
         <KpiCard
           title="Cancelled / Failed"
-          value={formatNumber(cancelledCount)}
+          value={<AnimatedNumber value={cancelledCount} formatter={formatNumber} />}
           icon={<XCircle size={20} />}
           periodLabel={totalOrdersCount > 0 ? `${((cancelledCount / totalOrdersCount) * 100).toFixed(1)}% rate` : '0% rate'}
           isLoading={isMetricsLoading}
         />
         <KpiCard
           title="Active Cloud Kitchens"
-          value={`${metrics?.activeKitchensCount ?? 0} / ${metrics?.totalKitchensCount ?? 0}`}
+          value={
+            <>
+              <AnimatedNumber value={metrics?.activeKitchensCount ?? 0} formatter={formatNumber} />
+              {` / ${metrics?.totalKitchensCount ?? 0}`}
+            </>
+          }
           icon={<Store size={20} />}
           periodLabel="live hub status"
           isLoading={isMetricsLoading}
         />
         <KpiCard
           title="Online Raiders"
-          value={`${metrics?.onlineRaidersCount ?? 0} / ${metrics?.totalRaidersCount ?? 0}`}
+          value={
+            <>
+              <AnimatedNumber value={metrics?.onlineRaidersCount ?? 0} formatter={formatNumber} />
+              {` / ${metrics?.totalRaidersCount ?? 0}`}
+            </>
+          }
           icon={<Bike size={20} />}
           periodLabel="live fleet status"
           isLoading={isMetricsLoading}
         />
         <KpiCard
           title="On-Time Delivery Rate"
-          value={metrics?.onTimeDeliveryRate == null ? '—' : `${metrics.onTimeDeliveryRate}%`}
+          value={
+            metrics?.onTimeDeliveryRate == null
+              ? '—'
+              : <AnimatedNumber value={metrics.onTimeDeliveryRate} formatter={(n) => `${Math.round(n)}%`} />
+          }
           icon={<Clock size={20} />}
           periodLabel={`within 35 mins (${periodMeta.short})`}
           isLoading={isMetricsLoading}
         />
         <KpiCard
           title="Open Support Tickets"
-          value={String(metrics?.openTicketsCount ?? 0)}
+          value={<AnimatedNumber value={metrics?.openTicketsCount ?? 0} formatter={formatNumber} />}
           icon={<Headphones size={20} />}
           periodLabel={periodMeta.phrase}
           isLoading={isMetricsLoading}

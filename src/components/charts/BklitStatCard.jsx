@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useId } from 'react';
 import { ResponsiveContainer, AreaChart, Area } from 'recharts';
 
 /**
@@ -45,7 +45,8 @@ export function BklitStatCard({
   height = 54,
 }) {
   const hasSparkline = sparklineData && sparklineData.length > 0;
-  const gradId = `bklit-stat-grad-${Math.random().toString(36).substring(2, 9)}`;
+  const uid = useId().replace(/:/g, '');
+  const gradId = `bklit-stat-grad-${uid}`;
 
   return (
     <div

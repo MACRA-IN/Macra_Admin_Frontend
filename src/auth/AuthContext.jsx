@@ -72,7 +72,12 @@ export function AuthProvider({ children }) {
         .post(`${AUTH_BASE_URL}/token/refresh`, { refreshToken }, { withCredentials: true, timeout: 15000 })
         .then((res) => {
           const data = res.data?.data ?? res.data;
-          if (data?.accessToken) tokenStorage.setAccessToken(data.accessToken);
+          if (data?.accessToken) {
+            tokenStorage.setAccessToken(data.accessToken);
+            import('../realtime/realtimeClient')
+              .then(({ realtimeClient }) => realtimeClient?.connect?.())
+              .catch(() => {});
+          }
           if (data?.refreshToken) tokenStorage.setRefreshToken(data.refreshToken);
         })
         .catch((err) => {

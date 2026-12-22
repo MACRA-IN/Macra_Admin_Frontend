@@ -39,11 +39,11 @@ export default function ForbiddenPage() {
         403 - Access Prohibited
       </h1>
 
-      <p style={{ fontSize: '15px', color: 'var(--text-muted)', maxWidth: '440px', lineHeight: '1.6', marginBottom: '24px' }}>
-        You do not have administrative authorization to access this module or view data for the requested city.
+      <p style={{ fontSize: '15px', color: 'var(--text-muted)', maxWidth: '460px', lineHeight: '1.6', marginBottom: '20px' }}>
+        This application is exclusively available to authorized Macra team members. Please contact the Macra team for assistance with account access.
       </p>
 
-      <div style={{ display: 'flex', gap: '12px' }}>
+      <div style={{ display: 'flex', gap: '12px', flexWrap: 'wrap', justifyContent: 'center' }}>
         <Button
           variant="outline"
           leftIcon={<ArrowLeft size={16} />}
@@ -54,6 +54,23 @@ export default function ForbiddenPage() {
         <Button variant="primary" onClick={() => router.replace('/dashboard')}>
           Return to Dashboard
         </Button>
+        <a
+          href="mailto:support@macrafood.in?subject=Macra%20Admin%20Access%20Support"
+          style={{
+            display: 'inline-flex',
+            alignItems: 'center',
+            padding: '0 16px',
+            height: '40px',
+            borderRadius: '8px',
+            border: '1px solid var(--border)',
+            color: 'var(--pink-700, #C91666)',
+            fontSize: '14px',
+            fontWeight: 600,
+            textDecoration: 'none',
+          }}
+        >
+          Contact Macra: support@macrafood.in
+        </a>
       </div>
     </div>
   );

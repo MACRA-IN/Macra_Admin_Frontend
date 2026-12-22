@@ -227,11 +227,21 @@ export default function LoginPage() {
           )}
 
           <hr className={styles.divider} />
-          <p className={styles.trouble}>
-            Trouble signing in?
+          <div className={styles.trouble}>
+            <strong>Unable to access your account?</strong>
             <br />
-            <span className={styles.adminContact}>Contact your administrator</span>
-          </p>
+            <span>
+              This application is exclusively available to authorized Macra team members. Please contact the Macra team for assistance with account access.
+            </span>
+            <br />
+            <a
+              href="mailto:support@macrafood.in?subject=Macra%20Admin%20Access%20Support"
+              className={styles.adminContact}
+              style={{ display: 'inline-block', marginTop: '6px', textDecoration: 'underline' }}
+            >
+              Contact Macra: support@macrafood.in
+            </a>
+          </div>
         </div>
 
         <p className={styles.authorized}>Authorized personnel only</p>
