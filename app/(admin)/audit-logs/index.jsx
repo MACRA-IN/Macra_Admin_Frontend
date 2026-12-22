@@ -30,7 +30,9 @@ export default function AuditLogsPage() {
     exportToCsv('macra-audit-trail', logs, [
       { key: 'id', label: 'Log ID' },
       { key: 'timestamp', label: 'Timestamp (UTC)' },
-      { key: 'actorName', label: 'Actor' },
+      { key: 'actorName', label: 'Actor Name' },
+      { key: 'staffId', label: 'Staff ID' },
+      { key: 'actorId', label: 'Actor ID' },
       { key: 'role', label: 'Role' },
       { key: 'action', label: 'Action' },
       { key: 'entityType', label: 'Entity' },
@@ -121,7 +123,14 @@ export default function AuditLogsPage() {
                     <td style={{ padding: '12px 16px', color: 'var(--text-muted, #6B7280)', fontVariantNumeric: 'tabular-nums' }}>
                       {formatDate(log.timestamp, 'full')}
                     </td>
-                    <td style={{ padding: '12px 16px', fontWeight: 600, color: 'var(--text-strong, #111827)' }}>{log.actorName}</td>
+                    <td style={{ padding: '12px 16px', fontWeight: 600, color: 'var(--text-strong, #111827)' }}>
+                      <div>{log.actorName}</div>
+                      {(log.staffId || log.actorId) && (
+                        <div style={{ fontSize: '11px', fontWeight: 400, color: 'var(--text-muted, #6B7280)', marginTop: '2px' }}>
+                          {log.staffId ? `Staff #${log.staffId}` : `ID #${log.actorId}`}
+                        </div>
+                      )}
+                    </td>
                     <td style={{ padding: '12px 16px' }}>
                       <span style={{ fontSize: '11.5px', fontWeight: 500, color: 'var(--text-body, #374151)' }}>
                         {log.role}

@@ -22,7 +22,11 @@ export default function TransactionsLedgerPage() {
   const transactions = data?.data || [];
 
   const handleExport = () => {
-    exportToCsv('macra-transactions-ledger', transactions, [
+    const rows = transactions.map((tx) => ({
+      ...tx,
+      createdAtIst: formatDate(tx.createdAt),
+    }));
+    exportToCsv('macra-transactions-ledger', rows, [
       { key: 'id', label: 'Txn ID' },
       { key: 'orderId', label: 'Order ID' },
       { key: 'customerName', label: 'Customer' },
@@ -30,7 +34,9 @@ export default function TransactionsLedgerPage() {
       { key: 'gatewayFeePaise', label: 'Fee (Paise)' },
       { key: 'netPaise', label: 'Net (Paise)' },
       { key: 'paymentStatus', label: 'Status' },
+      { key: 'paymentMethod', label: 'Method' },
       { key: 'razorpayPaymentId', label: 'Razorpay ID' },
+      { key: 'createdAtIst', label: 'Date & Time (IST)' },
     ]);
   };
 
@@ -68,6 +74,7 @@ export default function TransactionsLedgerPage() {
               <th style={{ padding: '12px 16px' }}>NET COLLECTED</th>
               <th style={{ padding: '12px 16px' }}>PAYMENT STATUS</th>
               <th style={{ padding: '12px 16px' }}>RAZORPAY ID</th>
+              <th style={{ padding: '12px 16px' }}>DATE & TIME (IST)</th>
             </tr>
           </thead>
           <tbody>
@@ -80,11 +87,28 @@ export default function TransactionsLedgerPage() {
                 <td style={{ padding: '12px 16px', color: 'var(--text-muted)' }}>{tx.gatewayFeePaise == null ? '—' : formatCurrency(tx.gatewayFeePaise)}</td>
                 <td style={{ padding: '12px 16px', fontWeight: 700, color: 'var(--success)' }}>{tx.netPaise == null ? '—' : formatCurrency(tx.netPaise)}</td>
                 <td style={{ padding: '12px 16px' }}>
-                  <StatusBadge variant={tx.paymentStatus === 'CAPTURED' ? 'success' : 'info'}>
+                  <StatusBadge
+                    variant={
+                      tx.paymentStatus === 'CAPTURED' || tx.paymentStatus === 'COLLECTED'
+                        ? 'success'
+                        : tx.paymentStatus === 'CANCELLED' || tx.paymentStatus === 'FAILED'
+                        ? 'error'
+                        : 'info'
+                    }
+                  >
                     {tx.paymentStatus}
                   </StatusBadge>
                 </td>
-                <td style={{ padding: '12px 16px', fontSize: '12px', color: 'var(--text-muted)' }}>{tx.razorpayPaymentId}</td>
+                <td style={{ padding: '12px 16px', fontSize: '12px', color: 'var(--text-muted)' }}>
+                  {tx.razorpayPaymentId
+                    ? tx.razorpayPaymentId
+                    : String(tx.paymentMethod || '').toUpperCase() === 'COD'
+                    ? 'Cash on Delivery (No Gateway ID)'
+                    : '—'}
+                </td>
+                <td style={{ padding: '12px 16px', fontSize: '12px', color: 'var(--text-muted)', whiteSpace: 'nowrap' }}>
+                  {formatDate(tx.createdAt)}
+                </td>
               </tr>
             ))}
           </tbody>
