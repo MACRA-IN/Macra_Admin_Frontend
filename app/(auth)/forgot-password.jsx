@@ -69,7 +69,7 @@ export default function ForgotPasswordPage() {
               This application is exclusively available to authorized Macra team members. Please sign in with your registered mobile OTP or contact the Macra team for assistance with account access.
             </p>
             <a
-              href="mailto:support@macrafood.in?subject=Macra%20Admin%20Access%20Support"
+              href="mailto:support@macra.in?subject=Macra%20Admin%20Access%20Support"
               style={{
                 color: 'var(--pink-700, #C91666)',
                 fontWeight: 600,
@@ -77,7 +77,7 @@ export default function ForgotPasswordPage() {
                 textDecoration: 'underline',
               }}
             >
-              Contact Macra: support@macrafood.in
+              Contact Macra: support@macra.in
             </a>
             <Button
               variant="primary"

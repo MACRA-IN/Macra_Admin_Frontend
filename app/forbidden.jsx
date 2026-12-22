@@ -55,7 +55,7 @@ export default function ForbiddenPage() {
           Return to Dashboard
         </Button>
         <a
-          href="mailto:support@macrafood.in?subject=Macra%20Admin%20Access%20Support"
+          href="mailto:support@macra.in?subject=Macra%20Admin%20Access%20Support"
           style={{
             display: 'inline-flex',
             alignItems: 'center',
@@ -69,7 +69,7 @@ export default function ForbiddenPage() {
             textDecoration: 'none',
           }}
         >
-          Contact Macra: support@macrafood.in
+          Contact Macra: support@macra.in
         </a>
       </div>
     </div>

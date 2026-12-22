@@ -235,11 +235,11 @@ export default function LoginPage() {
             </span>
             <br />
             <a
-              href="mailto:support@macrafood.in?subject=Macra%20Admin%20Access%20Support"
+              href="mailto:support@macra.in?subject=Macra%20Admin%20Access%20Support"
               className={styles.adminContact}
               style={{ display: 'inline-block', marginTop: '6px', textDecoration: 'underline' }}
             >
-              Contact Macra: support@macrafood.in
+              Contact Macra: support@macra.in
             </a>
           </div>
         </div>
