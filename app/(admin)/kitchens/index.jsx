@@ -22,7 +22,10 @@ export default function KitchensIndexPage() {
 
   const kitchens = data?.data || [];
   const filteredKitchens = kitchens.filter((k) => {
-    const matchesSearch = k.name.toLowerCase().includes(search.toLowerCase()) || k.address.toLowerCase().includes(search.toLowerCase());
+    const q = (search || '').toLowerCase();
+    const matchesSearch =
+      String(k?.name || k?.storeName || '').toLowerCase().includes(q) ||
+      String(k?.address || k?.city || '').toLowerCase().includes(q);
     const matchesStatus = statusFilter === 'ALL' || k.status === statusFilter;
     return matchesSearch && matchesStatus;
   });
