@@ -41,6 +41,9 @@ export const adminUsersApiService = {
   },
   createAdminUser: ({ name, email, phone, password }) => apiClient.post('/admin-users', { name, email, phone, password }),
   updateUserStatus: (id, status) => apiClient.patch(`/admin-users/${id}/status`, { status }),
+  getAdminUserPermissions: (id) => apiClient.get(`/admin-users/${id}/permissions`),
+  updateAdminUserPermissions: (id, matrix, reason) =>
+    apiClient.put(`/admin-users/${id}/permissions`, { matrix, reason: reason || 'Updated admin permission matrix' }),
   updateAdminUser: async () => {
     throw { code: 'NOT_SUPPORTED', message: 'Edit admin details from Staff management.' };
   },
