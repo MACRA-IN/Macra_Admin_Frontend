@@ -311,7 +311,7 @@ export default function DashboardPage() {
       </div>
 
       {/* Secondary Bklit Charts Row: Status Mix & Recipe Sales */}
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(360px, 1fr))', gap: '20px' }}>
+      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(360px, 100%), 1fr))', gap: '20px' }}>
         <ChartCard
           title="Order status mix"
           subtitle={`Order count distribution by stage (${periodMeta.phrase})`}

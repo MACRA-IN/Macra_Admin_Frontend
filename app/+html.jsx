@@ -2,7 +2,7 @@ import React from 'react';
 
 /**
  * Root HTML template for Expo Router Web.
- * Loads Google Fonts (Poppins & Inter) and sets base body attributes.
+ * Loads Google Fonts (Poppins & Inter), PWA meta tags, and base body attributes.
  */
 export default function RootHtml({ children }) {
   return (
@@ -10,7 +10,16 @@ export default function RootHtml({ children }) {
       <head>
         <meta charSet="utf-8" />
         <meta httpEquiv="X-UA-Compatible" content="IE=edge" />
-        <meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no" />
+        <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+        <meta name="theme-color" content="#FF2B85" />
+        <meta name="mobile-web-app-capable" content="yes" />
+        <meta name="apple-mobile-web-app-capable" content="yes" />
+        <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+        <meta name="apple-mobile-web-app-title" content="Macra Admin" />
+        <link rel="manifest" href="/manifest.json" />
+        <link rel="apple-touch-icon" sizes="180x180" href="/icons/apple-touch-icon.png" />
+        <link rel="icon" type="image/png" sizes="32x32" href="/icons/favicon-32.png" />
+        <link rel="icon" type="image/png" sizes="16x16" href="/icons/favicon-16.png" />
         <title>Macra Admin</title>
 
         {/* Preconnect & Google Fonts */}
@@ -27,6 +36,7 @@ export default function RootHtml({ children }) {
             __html: `
               html, body {
                 height: 100%;
+                min-height: 100dvh;
                 margin: 0;
                 padding: 0;
                 background-color: #FFFBFC;
@@ -38,9 +48,12 @@ export default function RootHtml({ children }) {
               }
               #root {
                 display: flex;
-                min-height: 100vh;
+                min-height: 100dvh;
                 flex-direction: column;
                 background-color: #FFFBFC;
+              }
+              input, textarea, select {
+                font-size: 16px;
               }
             `,
           }}
@@ -50,4 +63,3 @@ export default function RootHtml({ children }) {
     </html>
   );
 }
-

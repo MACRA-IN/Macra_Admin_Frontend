@@ -126,7 +126,7 @@ html, body {
 }
 
 #root {
-  min-height: 100vh;
+  min-height: 100dvh;
   display: flex;
   flex-direction: column;
   background-color: var(--color-snow);
@@ -219,4 +219,34 @@ textarea:-webkit-autofill:focus {
   clip: rect(0, 0, 0, 0);
   white-space: nowrap;
   border: 0;
+}
+
+/* Mobile & small-tablet responsive safety nets */
+@media (max-width: 767px) {
+  input, textarea, select {
+    font-size: 16px;
+  }
+
+  /* Collapse hardcoded multi-column inline grids on phones (catalog 5-col, finance 4-col, split 2-col, etc.) */
+  main div[style*="grid-template-columns"],
+  main form[style*="grid-template-columns"],
+  div[style*="grid-template-columns: repeat(5"],
+  div[style*="grid-template-columns: repeat(4"],
+  div[style*="grid-template-columns: repeat(3"],
+  div[style*="grid-template-columns: 1fr 1fr"],
+  div[style*="grid-template-columns: 2fr 1fr"],
+  div[style*="grid-template-columns: 1.5fr 1fr"],
+  div[style*="grid-template-columns: 1.4fr 1fr"],
+  div[style*="grid-template-columns: 1.6fr 1.2fr"],
+  div[style*="grid-template-columns: 2.4fr 1fr"],
+  div[style*="grid-template-columns: 220px 1fr"] {
+    grid-template-columns: minmax(0, 1fr) !important;
+  }
+}
+
+@media (max-width: 1023px) and (min-width: 768px) {
+  div[style*="grid-template-columns: repeat(5"],
+  div[style*="grid-template-columns: repeat(4"] {
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+  }
 }

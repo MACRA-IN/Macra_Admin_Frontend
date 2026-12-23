@@ -5,6 +5,7 @@ import { AuthProvider } from '../src/auth/AuthContext';
 import { ToastProvider } from '../src/components/common/Toast';
 import { NotificationProvider } from '../src/context/NotificationContext';
 import { RealtimeBridge } from '../src/realtime/RealtimeBridge';
+import { PwaManager } from '../src/components/pwa/PwaManager';
 
 // Stylesheets
 import '../src/styles/tokens.css';
@@ -31,6 +32,7 @@ export default function RootLayout() {
           <NotificationProvider>
             <RealtimeBridge />
             <Slot />
+            <PwaManager appName="Macra Admin" />
           </NotificationProvider>
         </ToastProvider>
       </AuthProvider>

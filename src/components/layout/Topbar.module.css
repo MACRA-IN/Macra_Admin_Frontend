@@ -23,7 +23,10 @@
   border: 1px solid var(--border, #E5E7EB);
   color: var(--text-strong, #111827);
   cursor: pointer;
-  padding: 6px;
+  width: 44px;
+  height: 44px;
+  min-width: 44px;
+  flex-shrink: 0;
   border-radius: var(--radius-sm, 6px);
   display: flex;
   align-items: center;
@@ -88,13 +91,24 @@
   background-color: var(--surface, #FFFFFF);
   border: 1px solid var(--border, #E5E7EB);
   border-radius: var(--radius-sm, 6px);
-  padding: 7px 12px;
+  padding: 7px 10px;
   font-size: var(--font-size-sm, 13px);
   color: var(--text-strong, #111827);
   font-weight: 500;
   cursor: pointer;
   outline: none;
+  max-width: 190px;
+  min-height: 40px;
+  text-overflow: ellipsis;
   transition: border-color var(--dur-fast, 120ms);
+}
+
+@media (max-width: 639px) {
+  .citySelect {
+    max-width: 132px;
+    font-size: 12px;
+    padding: 6px 6px;
+  }
 }
 
 .citySelect:focus {
@@ -107,13 +121,14 @@
   border: 1px solid var(--border, #E5E7EB);
   color: var(--text-strong, #111827);
   cursor: pointer;
-  width: 36px;
-  height: 36px;
+  width: 44px;
+  height: 44px;
   border-radius: var(--radius-sm, 6px);
   display: flex;
   align-items: center;
   justify-content: center;
   position: relative;
+  flex-shrink: 0;
   transition: background-color var(--dur-fast, 120ms);
 }
 

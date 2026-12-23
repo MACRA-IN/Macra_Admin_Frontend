@@ -85,3 +85,22 @@ class RealtimeClient {
 }
 
 export const realtimeClient = new RealtimeClient();
+
+// Reconnect Socket.IO and emit refresh event when returning to foreground or back online
+if (typeof window !== 'undefined') {
+  const handleResume = () => {
+    if (typeof document !== 'undefined' && document.visibilityState === 'hidden') return;
+    if (typeof navigator !== 'undefined' && navigator.onLine === false) return;
+    if (!tokenStorage.getAccessToken()) return;
+    if (!realtimeClient.socket) {
+      realtimeClient.connect();
+    } else if (!realtimeClient.socket.connected) {
+      realtimeClient.socket.connect();
+    }
+    realtimeClient.emitLocal('connection', { connected: true, resumed: true });
+  };
+  window.addEventListener('online', handleResume);
+  if (typeof document !== 'undefined') {
+    document.addEventListener('visibilitychange', handleResume);
+  }
+}

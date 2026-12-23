@@ -39,7 +39,7 @@ export default function ForgotPasswordPage() {
         <div className={styles.formCard}>
           <Link
             href="/(auth)/login"
-            style={{ display: 'inline-flex', alignItems: 'center', gap: '6px', fontSize: '13px', color: 'var(--text-muted)' }}
+            style={{ display: 'inline-flex', alignItems: 'center', gap: '6px', fontSize: '13px', color: 'var(--text-muted)', minHeight: '44px' }}
           >
             <ArrowLeft size={16} /> Back to Sign In
           </Link>
@@ -75,6 +75,9 @@ export default function ForgotPasswordPage() {
                 fontWeight: 600,
                 fontSize: '13px',
                 textDecoration: 'underline',
+                minHeight: '44px',
+                display: 'inline-flex',
+                alignItems: 'center',
               }}
             >
               Contact Macra: support@macra.in

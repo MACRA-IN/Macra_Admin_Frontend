@@ -22,7 +22,10 @@ export default function KitchensIndexPage() {
 
   const kitchens = data?.data || [];
   const filteredKitchens = kitchens.filter((k) => {
-    const matchesSearch = k.name.toLowerCase().includes(search.toLowerCase()) || k.address.toLowerCase().includes(search.toLowerCase());
+    const q = (search || '').toLowerCase();
+    const matchesSearch =
+      String(k?.name || k?.storeName || '').toLowerCase().includes(q) ||
+      String(k?.address || k?.city || '').toLowerCase().includes(q);
     const matchesStatus = statusFilter === 'ALL' || k.status === statusFilter;
     return matchesSearch && matchesStatus;
   });
@@ -63,7 +66,7 @@ export default function KitchensIndexPage() {
           flexWrap: 'wrap',
         }}
       >
-        <div style={{ width: '320px' }}>
+        <div style={{ width: '100%', maxWidth: '320px' }}>
           <Input
             placeholder="Search kitchen facility by name or locality..."
             leftIcon={<Search size={16} />}
@@ -85,7 +88,7 @@ export default function KitchensIndexPage() {
       <div
         style={{
           display: 'grid',
-          gridTemplateColumns: 'repeat(auto-fill, minmax(340px, 1fr))',
+          gridTemplateColumns: 'repeat(auto-fill, minmax(min(340px, 100%), 1fr))',
           gap: '16px',
         }}
       >
