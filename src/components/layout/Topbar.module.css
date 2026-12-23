@@ -23,7 +23,10 @@
   border: 1px solid var(--border, #E5E7EB);
   color: var(--text-strong, #111827);
   cursor: pointer;
-  padding: 6px;
+  width: 44px;
+  height: 44px;
+  min-width: 44px;
+  flex-shrink: 0;
   border-radius: var(--radius-sm, 6px);
   display: flex;
   align-items: center;
