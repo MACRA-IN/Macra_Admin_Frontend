@@ -39,7 +39,7 @@
 .size-sm {
   padding: 6px 12px;
   font-size: var(--font-size-xs, 12px);
-  min-height: 38px;
+  min-height: 44px;
 }
 
 .size-md {
@@ -56,8 +56,8 @@
 
 .size-icon {
   padding: 8px;
-  min-height: 40px;
-  min-width: 40px;
+  min-height: 44px;
+  min-width: 44px;
   border-radius: var(--radius-sm, 6px);
 }
 

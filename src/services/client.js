@@ -16,6 +16,18 @@ export const apiClient = axios.create({
 // Request Interceptor: Attach in-memory access token & trace ID
 apiClient.interceptors.request.use(
   (config) => {
+    const method = String(config.method || 'GET').toUpperCase();
+    // Hard-block order/stock/refund/COD mutations while offline (no offline queue)
+    if (
+      method !== 'GET' &&
+      method !== 'HEAD' &&
+      typeof navigator !== 'undefined' &&
+      navigator.onLine === false
+    ) {
+      const err = new Error('You are offline. Reconnect to perform this action.');
+      err.code = 'OFFLINE';
+      return Promise.reject(err);
+    }
     const token = tokenStorage.getAccessToken();
     if (token) {
       config.headers.Authorization = `Bearer ${token}`;
