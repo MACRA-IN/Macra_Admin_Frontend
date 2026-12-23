@@ -22,7 +22,7 @@
 
 .searchWrapper {
   position: relative;
-  min-width: 240px;
+  min-width: min(240px, 100%);
   max-width: 360px;
   flex: 1;
 }

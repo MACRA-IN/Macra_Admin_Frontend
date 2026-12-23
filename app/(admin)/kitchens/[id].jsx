@@ -308,7 +308,7 @@ export default function KitchenDetailPage() {
             </div>
 
             {/* Primary Charts Row 1: Hourly Volume & Prep SLA */}
-            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(460px, 1fr))', gap: '20px' }}>
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(460px, 100%), 1fr))', gap: '20px' }}>
               <ChartCard
                 title="Hourly prep volume vs capacity"
                 subtitle="Live order prep throughput compared against maximum hourly kitchen station capacity"
@@ -344,7 +344,7 @@ export default function KitchenDetailPage() {
             </div>
 
             {/* Primary Charts Row 2: Category Mix & 7-Day Revenue Velocity */}
-            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(460px, 1fr))', gap: '20px' }}>
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(460px, 100%), 1fr))', gap: '20px' }}>
               <ChartCard
                 title="Recipe category distribution"
                 subtitle="Breakdown of macro meal categories prepared at this facility"

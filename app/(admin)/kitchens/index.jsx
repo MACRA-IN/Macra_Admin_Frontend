@@ -63,7 +63,7 @@ export default function KitchensIndexPage() {
           flexWrap: 'wrap',
         }}
       >
-        <div style={{ width: '320px' }}>
+        <div style={{ width: '100%', maxWidth: '320px' }}>
           <Input
             placeholder="Search kitchen facility by name or locality..."
             leftIcon={<Search size={16} />}
@@ -85,7 +85,7 @@ export default function KitchensIndexPage() {
       <div
         style={{
           display: 'grid',
-          gridTemplateColumns: 'repeat(auto-fill, minmax(340px, 1fr))',
+          gridTemplateColumns: 'repeat(auto-fill, minmax(min(340px, 100%), 1fr))',
           gap: '16px',
         }}
       >

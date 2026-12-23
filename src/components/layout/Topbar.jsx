@@ -117,10 +117,13 @@ export function Topbar({ onToggleMobileSidebar, pageTitle, onRefresh }) {
             {isNotifOpen && (
               <div
                 style={{
-                  position: 'absolute',
-                  right: 0,
-                  top: '46px',
-                  width: '340px',
+                  position: 'fixed',
+                  right: '12px',
+                  left: 'auto',
+                  top: 'calc(var(--topbar-height, 64px) + env(safe-area-inset-top, 0px) + 6px)',
+                  width: 'min(340px, calc(100vw - 24px))',
+                  maxHeight: 'calc(100dvh - 96px)',
+                  overflowY: 'auto',
                   backgroundColor: 'var(--surface, #FFFFFF)',
                   borderRadius: 'var(--radius-md, 8px)',
                   boxShadow: 'var(--shadow-modal, 0 10px 25px -5px rgba(0, 0, 0, 0.1), 0 8px 10px -6px rgba(0, 0, 0, 0.1))',

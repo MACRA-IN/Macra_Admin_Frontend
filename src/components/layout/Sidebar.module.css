@@ -175,29 +175,8 @@
   display: none !important;
 }
 
-/* Responsive Media Queries */
-@media (max-width: 1023px) and (min-width: 768px) {
-  .sidebar {
-    width: var(--sidebar-collapsed-width, 80px) !important;
-    min-width: var(--sidebar-collapsed-width, 80px) !important;
-    padding: 16px 8px !important;
-  }
-  .header {
-    justify-content: center;
-  }
-  .navLink {
-    justify-content: center;
-    padding: 8px 0;
-  }
-  .navLinkText,
-  .navGroupTitle,
-  .logoText,
-  .badge {
-    display: none !important;
-  }
-}
-
-@media (max-width: 767px) {
+/* Responsive Media Queries: drawer mode for phones and tablets (< 1024px) */
+@media (max-width: 1023px) {
   .sidebar {
     position: fixed;
     left: -284px;
@@ -207,6 +186,8 @@
     min-width: var(--sidebar-width, 272px);
     z-index: var(--z-modal, 80);
     transition: left var(--dur-slow, 320ms) var(--ease-emphasized);
+    padding-top: max(16px, env(safe-area-inset-top));
+    padding-bottom: max(16px, env(safe-area-inset-bottom));
   }
   .sidebarMobileOpen {
     left: 0 !important;

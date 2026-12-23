@@ -59,7 +59,7 @@ export default function SupportIndexPage() {
           flexWrap: 'wrap',
         }}
       >
-        <div style={{ width: '320px' }}>
+        <div style={{ width: '100%', maxWidth: '320px' }}>
           <Input
             placeholder="Search tickets by subject, customer or order ID..."
             leftIcon={<Search size={16} />}

@@ -77,7 +77,7 @@ export default function AuditLogsPage() {
           flexWrap: 'wrap',
         }}
       >
-        <div style={{ width: '300px' }}>
+        <div style={{ width: '100%', maxWidth: '320px' }}>
           <Input
             placeholder="Search actor, entity ID, or reason..."
             leftIcon={<Search size={16} />}
