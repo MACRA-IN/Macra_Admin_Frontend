@@ -7,7 +7,7 @@
     "android": "expo start --android",
     "ios": "expo start --ios",
     "web": "expo start --web",
-    "export": "expo export --platform web",
+    "export": "expo export --platform web && node scripts/build-sw.mjs",
     "test": "vitest run",
     "lint": "eslint src/ --ext .js,.jsx",
     "format": "prettier --write ."
@@ -44,7 +44,8 @@
     "eslint": "^10.14.0",
     "jsdom": "^29.1.1",
     "prettier": "^3.9.10",
-    "vitest": "^5.1.0"
+    "vitest": "^5.1.0",
+    "workbox-build": "^7.4.1"
   },
   "private": true
 }

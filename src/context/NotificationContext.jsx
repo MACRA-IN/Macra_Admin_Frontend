@@ -162,7 +162,7 @@ export function NotificationProvider({ children }) {
     playAdminAlertChime();
     if (typeof window !== 'undefined' && 'Notification' in window && window.Notification.permission === 'granted') {
       try {
-        new window.Notification(alert.title, { body: alert.body, icon: '/favicon.ico' });
+        new window.Notification(alert.title, { body: alert.body, icon: '/icons/icon-192.png' });
       } catch {}
     }
     addToast({

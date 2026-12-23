@@ -38,14 +38,17 @@ export const firebaseNotificationService = {
       let token = null;
       if (messaging) {
         try {
-          // Register service worker if supported
+          // Reuse the single unified Workbox + FCM service worker on scope "/"
           let swRegistration = null;
           if ('serviceWorker' in navigator) {
-            swRegistration = await navigator.serviceWorker.register('/firebase-messaging-sw.js');
+            swRegistration =
+              (await navigator.serviceWorker.getRegistration('/')) ||
+              (await navigator.serviceWorker.register('/sw.js', { scope: '/' }));
           }
 
+          const resolvedVapidKey = vapidKey || process.env.EXPO_PUBLIC_FIREBASE_VAPID_KEY || undefined;
           token = await getToken(messaging, {
-            vapidKey: vapidKey || undefined,
+            vapidKey: resolvedVapidKey,
             serviceWorkerRegistration: swRegistration || undefined,
           });
         } catch (tokenErr) {
@@ -183,7 +186,7 @@ export const firebaseNotificationService = {
       try {
         new Notification(title, {
           body,
-          icon: '/favicon.ico',
+          icon: '/icons/icon-192.png',
         });
       } catch (err) {
         console.warn('Native notification trigger failed:', err);
