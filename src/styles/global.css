@@ -221,11 +221,108 @@ textarea:-webkit-autofill:focus {
   border: 0;
 }
 
+/* Phones & tablets (desktop is unchanged) */
+@media (max-width: 1023px), (pointer: coarse) {
+  /* 16px stops iOS Safari zooming into a field on focus; beats module font sizes. */
+  input, textarea, select {
+    font-size: 16px !important;
+  }
+
+  /* Minimum 44px touch targets for buttons, tabs, chips, selects and links that act as buttons. */
+  /* min-height only: a global min-width would let flex rows squeeze buttons below their label. */
+  button, select, [role="button"], [role="tab"], [role="switch"], [role="menuitem"], [role="option"] {
+    min-height: 44px;
+  }
+  input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="file"]) {
+    min-height: 44px;
+  }
+  /* Icon-only buttons have no label to protect, so they also get a 44px width. */
+  button:has(> svg:only-child), [role="button"]:has(> svg:only-child) {
+    min-width: 44px;
+    flex-shrink: 0;
+  }
+}
+
+/* Phones: every table (except the shared DataTable, which has its own cards) becomes a stack of
+   labelled cards. Labels come from the header via useTableCardLabels (data-label). */
+@media (max-width: 767px) {
+  table.macra-card-table,
+  table.macra-card-table > tbody,
+  table.macra-card-table > tbody > tr,
+  table.macra-card-table > tbody > tr > td {
+    display: block;
+    width: 100% !important;
+    min-width: 0 !important;
+    max-width: 100% !important;
+  }
+  table.macra-card-table {
+    border: 0 !important;
+    background: transparent !important;
+  }
+  table.macra-card-table > thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    white-space: nowrap;
+  }
+  table.macra-card-table > tbody > tr {
+    background-color: var(--surface);
+    border: 1px solid var(--border) !important;
+    border-radius: var(--radius-lg);
+    padding: var(--space-2) var(--space-4);
+    margin-bottom: var(--space-3);
+    box-shadow: var(--shadow-sm);
+  }
+  table.macra-card-table > tbody > tr > td {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-3);
+    padding: var(--space-2) 0 !important;
+    border: 0 !important;
+    text-align: right !important;
+    white-space: normal !important;
+    overflow-wrap: break-word;
+  }
+  table.macra-card-table > tbody > tr > td + td {
+    border-top: 1px solid var(--border-subtle) !important;
+  }
+  table.macra-card-table > tbody > tr > td::before {
+    content: attr(data-label);
+    flex: 0 0 auto;
+    max-width: 45%;
+    text-align: left;
+    font-size: var(--font-size-xs);
+    font-weight: 500;
+    color: var(--text-muted);
+  }
+  table.macra-card-table > tbody > tr > td[data-label=""]::before,
+  table.macra-card-table > tbody > tr > td:not([data-label])::before {
+    content: none;
+  }
+  table.macra-card-table > tbody > tr > td[data-label=""] {
+    justify-content: flex-end;
+    flex-wrap: wrap;
+  }
+  table.macra-card-table > tbody > tr > td[colspan] {
+    justify-content: center;
+    text-align: center !important;
+  }
+  /* Cell content: allow wrapping and keep action groups on the right */
+  table.macra-card-table > tbody > tr > td > * {
+    min-width: 0;
+    max-width: 100%;
+  }
+  /* The wrapper that used to scroll the wide table no longer needs to */
+  div:has(> table.macra-card-table) {
+    overflow-x: visible !important;
+  }
+}
+
 /* Mobile & small-tablet responsive safety nets */
 @media (max-width: 767px) {
-  input, textarea, select {
-    font-size: 16px;
-  }
 
   /* Collapse hardcoded multi-column inline grids on phones (catalog 5-col, finance 4-col, split 2-col, etc.) */
   main div[style*="grid-template-columns"],
@@ -248,5 +345,37 @@ textarea:-webkit-autofill:focus {
   div[style*="grid-template-columns: repeat(5"],
   div[style*="grid-template-columns: repeat(4"] {
     grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+  }
+}
+
+/* Scrollable tab bars: swipe sideways, snap to tabs, and fade the right edge on
+   narrow screens so it is clear more tabs are off-screen. */
+.macra-tab-scroller {
+  scrollbar-width: none;
+  -webkit-overflow-scrolling: touch;
+  scroll-snap-type: x proximity;
+  overscroll-behavior-x: contain;
+}
+.macra-tab-scroller::-webkit-scrollbar {
+  display: none;
+}
+.macra-tab-scroller > * {
+  flex-shrink: 0;
+  scroll-snap-align: start;
+}
+@media (max-width: 1023px) {
+  .macra-tab-scroller {
+    -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 40px), transparent);
+    mask-image: linear-gradient(to right, #000 calc(100% - 40px), transparent);
+    padding-right: 32px;
+  }
+}
+
+/* Links inside phone table cards (map pins, profile links) get a 44px tap height. */
+@media (max-width: 767px) {
+  table.macra-card-table td a[href] {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
   }
 }

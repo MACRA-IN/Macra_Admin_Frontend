@@ -260,7 +260,7 @@ function CoverageEditor({ kitchen, limits, canEdit, onSaved }) {
                 }}
                 style={{
                   minWidth: 64,
-                  minHeight: 40,
+                  minHeight: 44,
                   borderRadius: 999,
                   fontSize: 14,
                   fontWeight: 600,

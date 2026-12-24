@@ -29,13 +29,30 @@ export function BklitBarChart({
 }) {
   const isVertical = layout === 'vertical';
 
+  // Size the axes from the data so long category names and large amounts are never clipped.
+  const truncate = (max) => (value) => {
+    const text = String(value ?? '');
+    return text.length > max ? `${text.slice(0, max - 1)}…` : text;
+  };
+  const longestCategory = data.reduce(
+    (len, d) => Math.max(len, String(d[isVertical ? yDataKey : xDataKey] ?? '').length),
+    0,
+  );
+  const maxValue = data.reduce(
+    (m, d) => Math.max(m, ...series.map((s) => Number(d[s.key]) || 0)),
+    0,
+  );
+  const valueLabelChars = String(valueFormatter ? valueFormatter(maxValue) : maxValue).length;
+  const valueAxisWidth = Math.min(90, Math.max(32, valueLabelChars * 7 + 8));
+  const categoryAxisWidth = Math.min(120, Math.max(48, Math.min(longestCategory, 16) * 6.6 + 8));
+
   return (
     <div style={{ width: '100%', height }}>
       <ResponsiveContainer width="100%" height="100%">
         <BarChart
           data={data}
           layout={layout}
-          margin={{ top: 10, right: 10, left: isVertical ? 20 : -10, bottom: 0 }}
+          margin={{ top: 10, right: 12, left: 0, bottom: 0 }}
         >
           {showGrid && (
             <CartesianGrid
@@ -64,7 +81,9 @@ export function BklitBarChart({
                 fontSize={11.5}
                 tickLine={false}
                 axisLine={false}
-                width={85}
+                width={categoryAxisWidth}
+                tickFormatter={truncate(16)}
+                interval={0}
               />
             </>
           ) : (
@@ -76,6 +95,9 @@ export function BklitBarChart({
                 tickLine={false}
                 axisLine={{ stroke: '#E5E7EB' }}
                 dy={6}
+                tickFormatter={truncate(10)}
+                interval="preserveStartEnd"
+                minTickGap={4}
               />
               <YAxis
                 stroke="#9CA3AF"
@@ -83,6 +105,7 @@ export function BklitBarChart({
                 tickLine={false}
                 axisLine={false}
                 tickFormatter={valueFormatter}
+                width={valueAxisWidth}
                 dx={-4}
               />
             </>

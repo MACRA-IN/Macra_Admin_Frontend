@@ -127,3 +127,11 @@
   to { transform: rotate(360deg); }
 }
 
+
+/* Touch screens: short labels ("All", "Go") still get a 44px-wide target. */
+@media (max-width: 1023px), (pointer: coarse) {
+  .size-sm {
+    padding-left: 14px;
+    padding-right: 14px;
+  }
+}

@@ -1,5 +1,7 @@
 .topbar {
-  height: var(--topbar-height, 64px);
+  /* Installed PWA on a notched phone: keep the bar below the status bar */
+  height: calc(var(--topbar-height, 64px) + env(safe-area-inset-top, 0px));
+  padding-top: env(safe-area-inset-top, 0px) !important;
   background-color: var(--surface, #FFFFFF);
   border-bottom: 1px solid var(--border, #E5E7EB);
   padding: 0 var(--space-6, 24px);
@@ -98,7 +100,7 @@
   cursor: pointer;
   outline: none;
   max-width: 190px;
-  min-height: 40px;
+  min-height: 44px;
   text-overflow: ellipsis;
   transition: border-color var(--dur-fast, 120ms);
 }

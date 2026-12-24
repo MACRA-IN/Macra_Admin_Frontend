@@ -29,6 +29,10 @@ export function BklitDonutChart({
   const total = data.reduce((acc, curr) => acc + (curr[valueKey] || 0), 0);
   const displayVal = hoveredEntry ? hoveredEntry[valueKey] : centerValue !== undefined ? centerValue : total;
   const displayLbl = hoveredEntry ? hoveredEntry[nameKey] : centerLabel;
+  const displayText = valueFormatter ? valueFormatter(displayVal) : displayVal.toLocaleString('en-IN');
+  // Keep the centre readout inside the hole: shrink long amounts instead of covering the ring.
+  const holeWidth = innerRadius * 2 - 16;
+  const centerFontSize = Math.max(12, Math.min(20, Math.floor((holeWidth / String(displayText).length) * 1.7)));
 
   return (
     <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', width: '100%' }}>
@@ -72,18 +76,19 @@ export function BklitDonutChart({
             transform: 'translate(-50%, -50%)',
             textAlign: 'center',
             pointerEvents: 'none',
+            maxWidth: holeWidth,
           }}
         >
           <div
             style={{
-              fontSize: '20px',
+              fontSize: `${centerFontSize}px`,
               fontWeight: 700,
               color: 'var(--text-strong, #111827)',
               fontVariantNumeric: 'tabular-nums',
               lineHeight: 1.1,
             }}
           >
-            {valueFormatter ? valueFormatter(displayVal) : displayVal.toLocaleString('en-IN')}
+            {displayText}
           </div>
           <div
             style={{
@@ -91,6 +96,9 @@ export function BklitDonutChart({
               color: 'var(--text-muted, #6B7280)',
               marginTop: '3px',
               fontWeight: 500,
+              overflow: 'hidden',
+              textOverflow: 'ellipsis',
+              whiteSpace: 'nowrap',
             }}
           >
             {displayLbl}

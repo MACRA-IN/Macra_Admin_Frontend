@@ -1,0 +1,108 @@
+/* Create dish page: phone layout. Inline styles set the desktop layout, so these
+   overrides use !important on purpose. Desktop (>= 768px) is unchanged. */
+@media (max-width: 767px) {
+  /* Leave room for the fixed action bar at the bottom. */
+  .page {
+    padding-bottom: calc(76px + env(safe-area-inset-bottom, 0px));
+  }
+
+  /* The title scrolls away with the page instead of covering the form. */
+  .actionBar {
+    position: static !important;
+    padding: 0 !important;
+    gap: 12px !important;
+  }
+  .titleRow {
+    min-width: 0;
+  }
+  .titleRow h1 {
+    font-size: 20px !important;
+    line-height: 1.25;
+    overflow-wrap: anywhere;
+  }
+
+  /* Save and Publish stay on screen in a bar pinned to the bottom. */
+  .actionButtons {
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    z-index: 30;
+    display: grid !important;
+    grid-template-columns: auto 1fr 1fr;
+    gap: 8px !important;
+    padding: 10px 12px max(10px, env(safe-area-inset-bottom, 0px));
+    background-color: var(--surface, #ffffff);
+    border-top: 1px solid var(--border, #e5e7eb);
+    box-shadow: 0 -4px 16px rgba(0, 0, 0, 0.06);
+  }
+  .actionButtons > * {
+    min-width: 0;
+    justify-content: center;
+    white-space: nowrap;
+  }
+  /* "User App Preview" keeps its phone icon only. */
+  .actionButtons > :first-child {
+    font-size: 0 !important;
+    gap: 0 !important;
+    width: 44px;
+    padding: 0 !important;
+  }
+
+  .layout {
+    grid-template-columns: minmax(0, 1fr) !important;
+    gap: 16px !important;
+  }
+
+  /* Section menu: one swipeable row of chips, not a sticky box over the form. */
+  .sectionNav {
+    position: static !important;
+    flex-direction: row !important;
+    overflow-x: auto;
+    padding: 6px !important;
+  }
+  .sectionNav > button {
+    flex-shrink: 0;
+    white-space: nowrap;
+  }
+
+  .section {
+    padding: 16px !important;
+  }
+
+  /* Ingredient row wraps: name and allergen full width, quantity and unit side by side. */
+  .ingredientRow {
+    flex-wrap: wrap !important;
+    gap: 8px !important;
+    padding-bottom: 12px;
+    border-bottom: 1px solid var(--border-subtle, #f1f5f9);
+  }
+  .ingName {
+    flex: 1 1 calc(100% - 52px) !important;
+    min-width: 0;
+  }
+  .ingQty {
+    flex: 1 1 90px !important;
+    min-width: 0;
+  }
+  .ingUnit {
+    flex: 1 1 110px !important;
+    width: auto !important;
+    min-width: 0;
+  }
+  .ingAllergen {
+    flex: 1 1 100% !important;
+    min-width: 0;
+  }
+  /* Remove button sits beside the name; the other fields wrap below. */
+  .ingredientRow > button {
+    order: 1;
+    min-width: 44px;
+    min-height: 44px;
+  }
+  .ingQty,
+  .ingUnit,
+  .ingAllergen {
+    order: 2;
+  }
+}

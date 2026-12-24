@@ -63,7 +63,7 @@ export function CoveragePreview({ radiusMeters, intervalMeters = 1000, enabled =
           href={`https://www.google.com/maps/search/?api=1&query=${center.latitude},${center.longitude}`}
           target="_blank"
           rel="noreferrer"
-          style={{ fontSize: 13, color: 'var(--pink-700)', fontWeight: 500 }}>
+          style={{ fontSize: 13, color: 'var(--pink-700)', fontWeight: 500, display: 'inline-flex', alignItems: 'center', minHeight: 44 }}>
           Open kitchen location in Google Maps
         </a>
       ) : null}

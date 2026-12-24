@@ -12,6 +12,7 @@ import { Modal } from '../../../src/components/common/Modal';
 import { useToast } from '../../../src/components/common/Toast';
 import { useAuth } from '../../../src/auth/AuthContext';
 import { ArrowLeft, Plus, Trash2, Smartphone, Check, Image as ImageIcon } from 'lucide-react';
+import styles from './new.module.css';
 
 export default function AddDishPage() {
   const router = useRouter();
@@ -197,9 +198,10 @@ export default function AddDishPage() {
   ];
 
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: '24px' }}>
+    <div className={styles.page} style={{ display: 'flex', flexDirection: 'column', gap: '24px' }}>
       {/* Top Header & Sticky Action Bar */}
       <div
+        className={styles.actionBar}
         style={{
           display: 'flex',
           justifyContent: 'space-between',
@@ -213,8 +215,8 @@ export default function AddDishPage() {
           zIndex: 30,
         }}
       >
-        <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
-          <Button variant="outline" size="sm" onClick={() => router.back()}>
+        <div className={styles.titleRow} style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
+          <Button variant="outline" size="sm" onClick={() => router.back()} aria-label="Back">
             <ArrowLeft size={16} />
           </Button>
           <h1 style={{ fontSize: '22px', fontWeight: 700, color: 'var(--text-strong)' }}>
@@ -222,7 +224,7 @@ export default function AddDishPage() {
           </h1>
         </div>
 
-        <div style={{ display: 'flex', gap: '12px' }}>
+        <div className={styles.actionButtons} style={{ display: 'flex', gap: '12px' }}>
           <Button
             variant="outline"
             onClick={() => setIsPreviewOpen(true)}
@@ -249,9 +251,10 @@ export default function AddDishPage() {
       </div>
 
       {/* Main Layout: Sticky Section Nav Left, Form Right */}
-      <div style={{ display: 'grid', gridTemplateColumns: '220px 1fr', gap: '24px' }}>
+      <div className={styles.layout} style={{ display: 'grid', gridTemplateColumns: '220px 1fr', gap: '24px' }}>
         {/* Section Navigation */}
         <nav
+          className={`${styles.sectionNav} macra-tab-scroller`}
           style={{
             position: 'sticky',
             top: '150px',
@@ -292,6 +295,7 @@ export default function AddDishPage() {
         <div style={{ display: 'flex', flexDirection: 'column', gap: '24px' }}>
           {/* 1. Basic Info */}
           <section
+            className={styles.section}
             style={{
               backgroundColor: 'var(--surface)',
               padding: '24px',
@@ -351,6 +355,7 @@ export default function AddDishPage() {
 
           {/* 2. Media */}
           <section
+            className={styles.section}
             style={{
               backgroundColor: 'var(--surface)',
               padding: '24px',
@@ -380,6 +385,7 @@ export default function AddDishPage() {
 
           {/* 3. Ingredients */}
           <section
+            className={styles.section}
             style={{
               backgroundColor: 'var(--surface)',
               padding: '24px',
@@ -396,15 +402,15 @@ export default function AddDishPage() {
 
             <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
               {ingredients.map((ing) => (
-                <div key={ing.id} style={{ display: 'flex', gap: '12px', alignItems: 'center' }}>
-                  <div style={{ flex: 3 }}>
+                <div key={ing.id} className={styles.ingredientRow} style={{ display: 'flex', gap: '12px', alignItems: 'center' }}>
+                  <div className={styles.ingName} style={{ flex: 3 }}>
                     <Input
                       placeholder="Ingredient name"
                       value={ing.name}
                       onChange={(e) => updateIngredient(ing.id, 'name', e.target.value)}
                     />
                   </div>
-                  <div style={{ flex: 1 }}>
+                  <div className={styles.ingQty} style={{ flex: 1 }}>
                     <Input
                       placeholder="Qty"
                       type="number"
@@ -412,7 +418,7 @@ export default function AddDishPage() {
                       onChange={(e) => updateIngredient(ing.id, 'quantity', e.target.value)}
                     />
                   </div>
-                  <div style={{ width: '90px' }}>
+                  <div className={styles.ingUnit} style={{ width: '90px' }}>
                     <Select
                       value={ing.unit}
                       onChange={(e) => updateIngredient(ing.id, 'unit', e.target.value)}
@@ -422,7 +428,7 @@ export default function AddDishPage() {
                       <option value="piece">piece</option>
                     </Select>
                   </div>
-                  <div style={{ flex: 2 }}>
+                  <div className={styles.ingAllergen} style={{ flex: 2 }}>
                     <Input
                       placeholder="Allergen (Dairy, Soy, etc.)"
                       value={ing.allergen}
@@ -444,6 +450,7 @@ export default function AddDishPage() {
 
           {/* 4. Nutrition */}
           <section
+            className={styles.section}
             style={{
               backgroundColor: 'var(--surface)',
               padding: '24px',
@@ -490,6 +497,7 @@ export default function AddDishPage() {
 
           {/* 5. Pricing */}
           <section
+            className={styles.section}
             style={{
               backgroundColor: 'var(--surface)',
               padding: '24px',
@@ -522,6 +530,7 @@ export default function AddDishPage() {
 
           {/* 6. Kitchens */}
           <section
+            className={styles.section}
             style={{
               backgroundColor: 'var(--surface)',
               padding: '24px',

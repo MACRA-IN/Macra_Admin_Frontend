@@ -114,7 +114,7 @@ export default function SettingsPage() {
         }
       />
 
-      <div role="tablist" style={{ borderBottom: '1px solid var(--border, #E5E7EB)', display: 'flex', gap: '8px', overflowX: 'auto', paddingBottom: '4px' }}>
+      <div role="tablist" className="macra-tab-scroller" style={{ borderBottom: '1px solid var(--border, #E5E7EB)', display: 'flex', gap: '8px', overflowX: 'auto', paddingBottom: '4px' }}>
         {TABS.map((tab) => (
           <button
             key={tab.section}

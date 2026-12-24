@@ -83,7 +83,7 @@ export function DataTable({
   return (
     <div className={styles.tableWrapper}>
       {/* Desktop Table View */}
-      <div className={styles.scrollArea}>
+      <div className={styles.scrollArea} data-no-cards>
         <table className={styles.table}>
           <thead className={styles.thead}>
             <tr>
