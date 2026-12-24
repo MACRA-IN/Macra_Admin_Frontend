@@ -8,6 +8,7 @@ import { PageHeader } from '../../../src/components/common/PageHeader';
 import { FormSection } from '../../../src/components/forms/FormSection';
 import { useToast } from '../../../src/components/common/Toast';
 import { Save } from 'lucide-react';
+import { DELIVERY_ETA_GROUPS, deliveryEtaToForm, validateDeliveryEta } from '../../../src/config/deliveryEtaSettings';
 
 /** Tab -> settings section on the server (PATCH /settings/:section). Every value here is applied by the backend. */
 const TABS = [
@@ -15,6 +16,7 @@ const TABS = [
   { label: 'Operations', section: 'operational' },
   { label: 'Taxes & Delivery', section: 'finance' },
   { label: 'Notifications', section: 'notifications' },
+  { label: 'Delivery time', section: 'deliveryEta' },
 ];
 
 const rupees = (paise) => (paise == null ? '' : String(paise / 100));
@@ -35,6 +37,7 @@ function toForm(settings) {
       packagingFee: rupees(settings.finance.packagingFeePaise),
     },
     notifications: { pushNotificationsEnabled: Boolean(settings.notifications.pushNotificationsEnabled) },
+    deliveryEta: deliveryEtaToForm(settings.deliveryEta),
   };
 }
 
@@ -55,6 +58,7 @@ function toPayload(section, form) {
       packagingFeePaise: paise(f.packagingFee),
     };
   }
+  if (section === 'deliveryEta') return validateDeliveryEta(f).payload;
   return { ...f };
 }
 
@@ -75,6 +79,19 @@ export default function SettingsPage() {
 
   const set = (section, key) => (value) =>
     setForm((prev) => ({ ...prev, [section]: { ...prev[section], [key]: value?.target ? value.target.value : value } }));
+
+  const [etaErrors, setEtaErrors] = useState({});
+  const save = () => {
+    if (activeTab.section === 'deliveryEta') {
+      const { errors } = validateDeliveryEta(form.deliveryEta);
+      setEtaErrors(errors);
+      if (Object.keys(errors).length) {
+        addToast({ type: 'error', title: 'Not saved', message: 'Fix the highlighted delivery-time values.' });
+        return;
+      }
+    }
+    saveMutation.mutate(activeTab.section);
+  };
 
   const saveMutation = useMutation({
     mutationFn: (section) => settingsService.updateSettings(section, toPayload(section, form)),
@@ -106,9 +123,9 @@ export default function SettingsPage() {
     <div style={{ display: 'flex', flexDirection: 'column', gap: '20px', maxWidth: '1000px' }}>
       <PageHeader
         title="Settings"
-        subtitle="Business details, operational thresholds, checkout fees and notification switches"
+        subtitle="Business details, operational thresholds, checkout fees, notification switches and delivery-time estimates"
         actions={
-          <Button variant="primary" leftIcon={<Save size={15} />} onClick={() => saveMutation.mutate(activeTab.section)} isLoading={saveMutation.isPending}>
+          <Button variant="primary" leftIcon={<Save size={15} />} onClick={save} isLoading={saveMutation.isPending}>
             Save {activeTab.label.toLowerCase()}
           </Button>
         }
@@ -159,7 +176,7 @@ export default function SettingsPage() {
               min="5"
               value={o.orderDelayAlertMinutes}
               onChange={set('operational', 'orderDelayAlertMinutes')}
-              hint="Undelivered orders older than this are flagged as delayed on the dashboard and order list."
+              helperText="Undelivered orders older than this are flagged as delayed on the dashboard and order list."
             />
             <Input
               label="Stale rider GPS (seconds)"
@@ -167,7 +184,7 @@ export default function SettingsPage() {
               min="10"
               value={o.staleGpsThresholdSeconds}
               onChange={set('operational', 'staleGpsThresholdSeconds')}
-              hint="Riders with no location update for this long are shown as stale."
+              helperText="Riders with no location update for this long are shown as stale."
             />
           </div>
           <Switch
@@ -181,13 +198,34 @@ export default function SettingsPage() {
       {activeTab.section === 'finance' && (
         <FormSection title="Taxes and delivery fees" description="Charged at cart and checkout for every new order. Existing orders keep the fees they were placed with.">
           <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '16px' }}>
-            <Input label="GST (%)" type="number" min="0" max="28" step="0.5" value={f.defaultGstPercentage} onChange={set('finance', 'defaultGstPercentage')} hint="Charged on the item subtotal." />
+            <Input label="GST (%)" type="number" min="0" max="28" step="0.5" value={f.defaultGstPercentage} onChange={set('finance', 'defaultGstPercentage')} helperText="Charged on the item subtotal." />
             <Input label="Packaging fee (₹)" type="number" min="0" value={f.packagingFee} onChange={set('finance', 'packagingFee')} />
             <Input label="Delivery fee (₹)" type="number" min="0" value={f.baseDeliveryFee} onChange={set('finance', 'baseDeliveryFee')} />
-            <Input label="Free delivery from (₹)" type="number" min="0" value={f.freeDeliveryThreshold} onChange={set('finance', 'freeDeliveryThreshold')} hint="Orders with an item subtotal at or above this pay no delivery fee." />
+            <Input label="Free delivery from (₹)" type="number" min="0" value={f.freeDeliveryThreshold} onChange={set('finance', 'freeDeliveryThreshold')} helperText="Orders with an item subtotal at or above this pay no delivery fee." />
           </div>
         </FormSection>
       )}
+
+      {activeTab.section === 'deliveryEta' && DELIVERY_ETA_GROUPS.map((group) => (
+        <FormSection key={group.title} title={group.title} description={group.description}>
+          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '16px' }}>
+            {group.fields.map((field) => (
+              <Input
+                key={field.key}
+                label={field.label}
+                type="number"
+                min={String(field.min)}
+                max={String(field.max)}
+                step={field.int ? '1' : String(field.step ?? 'any')}
+                value={form.deliveryEta[field.key]}
+                onChange={set('deliveryEta', field.key)}
+                error={etaErrors[field.key]}
+                helperText={field.helperText}
+              />
+            ))}
+          </div>
+        </FormSection>
+      ))}
 
       {activeTab.section === 'notifications' && (
         <FormSection title="Notifications" description="Order status notifications are always sent. This switch controls marketing campaigns.">
