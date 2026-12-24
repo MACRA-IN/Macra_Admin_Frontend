@@ -94,3 +94,10 @@
   margin-top: 2px;
 }
 
+
+/* Phones and touch screens: 44px fields (the class beats the global element rule). */
+@media (max-width: 1023px), (pointer: coarse) {
+  .input {
+    min-height: 44px;
+  }
+}

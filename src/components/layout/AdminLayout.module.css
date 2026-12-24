@@ -18,6 +18,8 @@
   flex: 1;
   padding: var(--page-padding, 24px);
   max-width: var(--content-max-width, 1600px);
+  /* Clear the home indicator when installed as a PWA */
+  padding-bottom: calc(var(--page-padding, 24px) + env(safe-area-inset-bottom, 0px));
   width: 100%;
   margin: 0 auto;
   box-sizing: border-box;
@@ -26,5 +28,8 @@
 @media (max-width: 767px) {
   .mainContent {
     padding: var(--page-padding-mobile, 16px);
+    padding-bottom: calc(var(--page-padding-mobile, 16px) + env(safe-area-inset-bottom, 0px));
+    padding-left: max(var(--page-padding-mobile, 16px), env(safe-area-inset-left, 0px));
+    padding-right: max(var(--page-padding-mobile, 16px), env(safe-area-inset-right, 0px));
   }
 }

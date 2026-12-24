@@ -33,3 +33,15 @@
   font-weight: 600;
 }
 
+
+/* Touch screens: breadcrumb links are full-height tap targets. */
+@media (max-width: 1023px), (pointer: coarse) {
+  .breadcrumbs {
+    flex-wrap: wrap;
+  }
+  .link {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+  }
+}

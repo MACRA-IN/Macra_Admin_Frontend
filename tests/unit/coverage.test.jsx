@@ -33,23 +33,32 @@ describe('coverage helpers', () => {
     expect(parseRadiusKm('', limits).error).toMatch(/enter/i);
   });
 
-  it('formats radii for people', () => {
+  it('formats road distances for people', () => {
     expect(formatRadius(2000)).toBe('2 km');
     expect(formatRadius(2500)).toBe('2.5 km');
     expect(formatRadius(800)).toBe('800 m');
     expect(metersToKmInput(2250)).toBe('2.25');
-    expect(describeChange('Ameerpet', 2000, 3000, true)).toMatch(/from 2 km to 3 km \(3 zones\).*not affected/);
+    expect(describeChange('Ameerpet', 2000, 3000, true)).toMatch(/two-wheeler road delivery distance.*from 2 km to 3 km.*not affected/i);
   });
 });
 
 // ---- page ----
 const getCoverage = vi.fn();
 const updateCoverage = vi.fn();
+const checkCoverageRoute = vi.fn();
+const getCoverageIsochrone = vi.fn();
 const addToast = vi.fn();
 let backendRole = 'SUPER_ADMIN';
 
 vi.mock('expo-router', () => ({ useRouter: () => ({ back: vi.fn() }) }));
-vi.mock('../../src/services', () => ({ kitchensService: { getCoverage: (...a) => getCoverage(...a), updateCoverage: (...a) => updateCoverage(...a) } }));
+vi.mock('../../src/services', () => ({
+  kitchensService: {
+    getCoverage: (...a) => getCoverage(...a),
+    updateCoverage: (...a) => updateCoverage(...a),
+    checkCoverageRoute: (...a) => checkCoverageRoute(...a),
+    getCoverageIsochrone: (...a) => getCoverageIsochrone(...a),
+  },
+}));
 vi.mock('../../src/auth/AuthContext', () => ({ useAuth: () => ({ user: { backendRole } }) }));
 vi.mock('../../src/realtime/realtimeClient', () => ({ realtimeClient: { subscribe: () => () => {} } }));
 vi.mock('../../src/components/common/Toast', () => ({ useToast: () => ({ addToast }) }));
@@ -64,11 +73,15 @@ const kitchen = (over = {}) => ({
   configured: true,
   enabled: true,
   radiusMeters: 2000,
+  maxDeliveryRoadDistanceMeters: 2000,
+  coverageMode: 'ROAD_DISTANCE',
+  routingTravelMode: 'TWO_WHEELER',
   zoneIntervalMeters: 1000,
   version: 3,
   updatedAt: '2026-12-10T10:00:00.000Z',
   updatedBy: 'Ops Admin',
   isActive: true,
+  orderingStatus: 'OPEN',
   hasServiceZone: true,
   ...over,
 });
@@ -82,44 +95,100 @@ function renderPage() {
   );
 }
 
-describe('Delivery radius page', () => {
+describe('Delivery coverage page', () => {
   beforeEach(() => {
     vi.clearAllMocks();
     backendRole = 'SUPER_ADMIN';
     getCoverage.mockResolvedValue({ data: { limits: { minRadiusMeters: 500, maxRadiusMeters: 15000 }, kitchens: [kitchen()] } });
-    updateCoverage.mockResolvedValue({ data: kitchen({ radiusMeters: 3000, version: 4 }) });
+    updateCoverage.mockResolvedValue({ data: kitchen({ radiusMeters: 3000, maxDeliveryRoadDistanceMeters: 3000, version: 4 }) });
+    checkCoverageRoute.mockResolvedValue({
+      data: {
+        kitchenId: 'DS000002',
+        customerLocation: { latitude: 17.4436, longitude: 78.4452, address: 'SR Nagar, Hyderabad' },
+        roadDistanceMeters: 1800,
+        durationSeconds: 360,
+        maxDeliveryRoadDistanceMeters: 2000,
+        eligible: true,
+        reason: 'ELIGIBLE',
+        polylinePoints: [],
+      },
+    });
+    getCoverageIsochrone.mockResolvedValue({
+      data: {
+        kitchenId: 'DS000002',
+        source: 'VALHALLA_OSM',
+        attribution: '© OpenStreetMap contributors',
+        geojson: {
+          type: 'FeatureCollection',
+          features: [
+            {
+              type: 'Feature',
+              properties: { contour: 2 },
+              geometry: {
+                type: 'Polygon',
+                coordinates: [[[78.44, 17.43], [78.46, 17.43], [78.46, 17.45], [78.44, 17.45], [78.44, 17.43]]],
+              },
+            },
+          ],
+        },
+      },
+    });
   });
   afterEach(cleanup);
 
-  it('shows the current radius and last update', async () => {
+  it('shows road-based coverage heading, kitchen details, and OSM polygon attribution', async () => {
     renderPage();
+    expect(await screen.findByRole('heading', { name: 'Delivery coverage' })).toBeTruthy();
     expect(await screen.findByRole('heading', { name: 'Ameerpet Kitchen' })).toBeTruthy();
-    expect(screen.getByText(/by Ops Admin/)).toBeTruthy();
-    expect(screen.getByRole('img', { name: /2 km radius in 2 zones/ })).toBeTruthy();
+    expect(screen.getByText(/Ops Admin/)).toBeTruthy();
+    expect(screen.getByText(/Road distance/)).toBeTruthy();
+    expect(await screen.findByText(/OpenStreetMap contributors via Valhalla/i)).toBeTruthy();
   });
 
-  it('saves a preset only after confirmation, with the expected version', async () => {
+  it('saves a preset only after confirmation, with maxDeliveryRoadDistanceMeters and expectedVersion', async () => {
     renderPage();
     await screen.findByRole('heading', { name: 'Ameerpet Kitchen' });
-    const save = screen.getByRole('button', { name: 'Save delivery radius' });
+    const save = screen.getByRole('button', { name: 'Save changes' });
     expect(save.disabled).toBe(true); // nothing changed yet
     fireEvent.click(screen.getByRole('button', { name: '3 km' }));
-    expect(screen.getByRole('img', { name: /3 km radius in 3 zones/ })).toBeTruthy();
     fireEvent.click(save);
     expect(updateCoverage).not.toHaveBeenCalled();
     expect(screen.getByText(/from 2 km to 3 km/)).toBeTruthy();
-    await act(async () => fireEvent.click(screen.getByRole('button', { name: 'Save radius' })));
+    const confirmButtons = screen.getAllByRole('button', { name: 'Save changes' });
+    await act(async () => fireEvent.click(confirmButtons[confirmButtons.length - 1]));
     await waitFor(() =>
-      expect(updateCoverage).toHaveBeenCalledWith('DS000002', { radiusMeters: 3000, enabled: true, expectedVersion: 3, reason: undefined })
+      expect(updateCoverage).toHaveBeenCalledWith('DS000002', {
+        maxDeliveryRoadDistanceMeters: 3000,
+        radiusMeters: 3000,
+        travelMode: 'TWO_WHEELER',
+        enabled: true,
+        expectedVersion: 3,
+        reason: undefined,
+      })
     );
   });
 
-  it('blocks out-of-range values', async () => {
+  it('checks an address route and renders Eligible result', async () => {
     renderPage();
     await screen.findByRole('heading', { name: 'Ameerpet Kitchen' });
-    fireEvent.change(screen.getByLabelText('Custom radius (km)'), { target: { value: '40' } });
+    fireEvent.change(screen.getByLabelText('Test an address'), { target: { value: 'SR Nagar, Hyderabad' } });
+    await act(async () => fireEvent.click(screen.getByRole('button', { name: 'Check route' })));
+    await waitFor(() =>
+      expect(checkCoverageRoute).toHaveBeenCalledWith('DS000002', {
+        address: 'SR Nagar, Hyderabad',
+        limitMetersOverride: 2000,
+      })
+    );
+    expect(await screen.findByText('Eligible')).toBeTruthy();
+    expect(screen.getByText(/1,800 m/)).toBeTruthy();
+  });
+
+  it('blocks out-of-range road distance values', async () => {
+    renderPage();
+    await screen.findByRole('heading', { name: 'Ameerpet Kitchen' });
+    fireEvent.change(screen.getByLabelText('Maximum road distance'), { target: { value: '40' } });
     expect(screen.getByText(/Choose between 500 m and 15 km/)).toBeTruthy();
-    expect(screen.getByRole('button', { name: 'Save delivery radius' }).disabled).toBe(true);
+    expect(screen.getByRole('button', { name: 'Save changes' }).disabled).toBe(true);
   });
 
   it('explains a version conflict', async () => {
@@ -127,9 +196,10 @@ describe('Delivery radius page', () => {
     renderPage();
     await screen.findByRole('heading', { name: 'Ameerpet Kitchen' });
     fireEvent.click(screen.getByRole('button', { name: '4 km' }));
-    fireEvent.click(screen.getByRole('button', { name: 'Save delivery radius' }));
-    await act(async () => fireEvent.click(screen.getByRole('button', { name: 'Save radius' })));
-    expect(await screen.findByText(/Someone else changed this radius/)).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'Save changes' }));
+    const confirmButtons = screen.getAllByRole('button', { name: 'Save changes' });
+    await act(async () => fireEvent.click(confirmButtons[confirmButtons.length - 1]));
+    expect(await screen.findByText(/Another admin updated this kitchen just now/)).toBeTruthy();
   });
 
   it('is read-only for an organization admin', async () => {
@@ -137,11 +207,11 @@ describe('Delivery radius page', () => {
     renderPage();
     await screen.findByRole('heading', { name: 'Ameerpet Kitchen' });
     expect(screen.getByText(/Only a Super Admin can change/)).toBeTruthy();
-    expect(screen.queryByRole('button', { name: 'Save delivery radius' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Save changes' })).toBeNull();
   });
 
-  it('asks for a kitchen location before a radius can be set', async () => {
-    getCoverage.mockResolvedValue({ data: { limits: {}, kitchens: [kitchen({ center: null, configured: false, radiusMeters: null, version: 0 })] } });
+  it('asks for a kitchen location before road coverage can be set', async () => {
+    getCoverage.mockResolvedValue({ data: { limits: {}, kitchens: [kitchen({ center: null, configured: false, radiusMeters: null, maxDeliveryRoadDistanceMeters: null, version: 0 })] } });
     renderPage();
     expect(await screen.findByText(/no latitude and longitude yet/)).toBeTruthy();
   });

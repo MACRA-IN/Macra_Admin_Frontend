@@ -247,11 +247,13 @@ export default function KitchenDetailPage() {
       )}
 
       {/* 11-Tab Navigation Bar */}
-      <div style={{ borderBottom: '1px solid var(--border)', overflowX: 'auto', display: 'flex', gap: '4px' }}>
+      <div role="tablist" className="macra-tab-scroller" style={{ borderBottom: '1px solid var(--border)', overflowX: 'auto', display: 'flex', gap: '4px' }}>
         {TABS.map((tab) => (
           <button
             key={tab}
             type="button"
+            role="tab"
+            aria-selected={activeTab === tab}
             onClick={() => setActiveTab(tab)}
             style={{
               padding: '10px 16px',
