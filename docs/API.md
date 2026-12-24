@@ -70,6 +70,8 @@ All administrative API endpoints adhere to strict RESTful conventions:
 | `PUT` | `/expansion/requests/:id/status` | Advance expansion request lifecycle | `expansion.edit` | Yes (Reason) |
 | `GET` | `/finance/reconciliation` | 6-way financial comparison table | `finance.view` | No |
 | `GET` | `/audit-logs` | Filterable immutable audit trail | `audit.view` | No |
+| `GET` | `/admin/invoice-config` *(server root, not `/console`)* | Seller details for customer bills + per-kitchen details + `warnings[]` | Admin role (`adminOnly`) | No |
+| `PUT` | `/admin/invoice-config` *(server root, not `/console`)* | Save seller details (GSTIN/PAN/FSSAI/CIN/SAC format-checked server-side) | Admin role (`adminOnly`) | Yes (`INVOICE_CONFIG_UPDATED`, before/after) |
 
 ---
 

@@ -13,6 +13,7 @@ import {
   pricingApiService,
   campaignsApiService,
   settingsApiService,
+  invoiceConfigApiService,
 } from './api/people.api';
 
 // 14 Core Business Module Services (connected directly to live backend API)
@@ -30,3 +31,4 @@ export const pricingService = pricingApiService;
 export const campaignsService = campaignsApiService;
 export const adminUsersService = adminUsersApiService;
 export const settingsService = settingsApiService;
+export const invoiceConfigService = invoiceConfigApiService;

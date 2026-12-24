@@ -1,4 +1,5 @@
 import { apiClient } from '../client';
+import { ADMIN_ROOT_URL } from '../../config/api';
 
 /**
  * Customers: read from the Macra server's customer records (mirrored from the User service when a
@@ -81,4 +82,14 @@ export const campaignsApiService = {
 export const settingsApiService = {
   getSettings: () => apiClient.get('/settings'),
   updateSettings: (section, data) => apiClient.patch(`/settings/${section}`, data),
+};
+
+/**
+ * Invoice legal details (seller name, GSTIN, FSSAI, ...). Mounted at /api/v1/admin/invoice-config
+ * (outside the console API); same admin auth (adminOnly: SUPER_ADMIN, ORGANIZATION_ADMIN).
+ * GET -> { business, kitchens, warnings }; PUT replaces the business details and returns the same.
+ */
+export const invoiceConfigApiService = {
+  getInvoiceConfig: () => apiClient.get(`${ADMIN_ROOT_URL}/invoice-config`),
+  updateInvoiceConfig: (data) => apiClient.put(`${ADMIN_ROOT_URL}/invoice-config`, data),
 };

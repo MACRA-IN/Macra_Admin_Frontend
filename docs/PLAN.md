@@ -95,6 +95,7 @@ Stage B will connect the application to the Express/Neon PostgreSQL backend.
 - [x] **Admin Users & Permissions (`/admin-users`):** User list, create/edit (`[id].jsx`), interactive permission matrix grid (module × action), session revoke
 - [x] **Audit Logs (`/audit-logs`):** Append-only audit table with expandable before/after JSON diffs
 - [x] **Settings (`/settings`):** System parameters, city/zone definitions, tax slabs, payment gateway references, mock simulator controls
+- [x] **Settings → Invoice:** seller details printed on customer bills (legal name, GSTIN, PAN, FSSAI, SAC), format checks, warnings (Bill of Supply / FSSAI / GST charged without GSTIN); saves are audited (`INVOICE_CONFIG_UPDATED`)
 
 ---
 

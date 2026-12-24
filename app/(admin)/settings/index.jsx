@@ -9,6 +9,7 @@ import { FormSection } from '../../../src/components/forms/FormSection';
 import { useToast } from '../../../src/components/common/Toast';
 import { Save } from 'lucide-react';
 import { DELIVERY_ETA_GROUPS, deliveryEtaToForm, validateDeliveryEta } from '../../../src/config/deliveryEtaSettings';
+import { InvoiceSettingsPanel } from '../../../src/components/settings/InvoiceSettingsPanel';
 
 /** Tab -> settings section on the server (PATCH /settings/:section). Every value here is applied by the backend. */
 const TABS = [
@@ -17,6 +18,8 @@ const TABS = [
   { label: 'Taxes & Delivery', section: 'finance' },
   { label: 'Notifications', section: 'notifications' },
   { label: 'Delivery time', section: 'deliveryEta' },
+  // Not an AppSetting section: its own API (/admin/invoice-config) and Save button.
+  { label: 'Invoice', section: 'invoice', standalone: true },
 ];
 
 const rupees = (paise) => (paise == null ? '' : String(paise / 100));
@@ -123,11 +126,13 @@ export default function SettingsPage() {
     <div style={{ display: 'flex', flexDirection: 'column', gap: '20px', maxWidth: '1000px' }}>
       <PageHeader
         title="Settings"
-        subtitle="Business details, operational thresholds, checkout fees, notification switches and delivery-time estimates"
+        subtitle="Business details, operational thresholds, checkout fees, notification switches, delivery-time estimates and invoice details"
         actions={
-          <Button variant="primary" leftIcon={<Save size={15} />} onClick={save} isLoading={saveMutation.isPending}>
-            Save {activeTab.label.toLowerCase()}
-          </Button>
+          activeTab.standalone ? null : (
+            <Button variant="primary" leftIcon={<Save size={15} />} onClick={save} isLoading={saveMutation.isPending}>
+              Save {activeTab.label.toLowerCase()}
+            </Button>
+          )
         }
       />
 
@@ -226,6 +231,8 @@ export default function SettingsPage() {
           </div>
         </FormSection>
       ))}
+
+      {activeTab.section === 'invoice' && <InvoiceSettingsPanel />}
 
       {activeTab.section === 'notifications' && (
         <FormSection title="Notifications" description="Order status notifications are always sent. This switch controls marketing campaigns.">
