@@ -21,6 +21,13 @@ export const DELIVERY_ETA_GROUPS = [
     ],
   },
   {
+    title: 'Delivery area by road',
+    description: 'For kitchens with a delivery radius, an address inside the radius is still refused when the road distance is much longer (a river, highway or gated area in between). Uses the road route the delivery-time estimate already fetches; if no route is available the radius alone decides.',
+    fields: [
+      { key: 'maxRoadDistanceFactor', label: 'Maximum road distance (x the delivery radius)', min: 0, max: 3, step: 0.1, helperText: '1.5 = a 3 km radius accepts up to 4.5 km by road. 0 turns the road check off. Use 0 or a value from 1 to 3. Default 1.5.' },
+    ],
+  },
+  {
     title: 'Measured preparation time',
     description: 'When a dish has enough completed orders in the last 30 days, its measured time (PREPARING to READY) replaces the recipe preparation time.',
     fields: [
@@ -36,7 +43,7 @@ export const DELIVERY_ETA_GROUPS = [
       { key: 'fallbackPrepMinutes', label: 'Preparation time (minutes)', min: 1, max: 90, int: true, helperText: 'When no dish has a preparation time. Default 9.' },
       { key: 'fallbackPrepMinMinutes', label: 'Preparation clamp: minimum (minutes)', min: 1, max: 60, int: true, helperText: 'Default 5.' },
       { key: 'fallbackPrepMaxMinutes', label: 'Preparation clamp: maximum (minutes)', min: 1, max: 120, int: true, helperText: 'Default 25.' },
-      { key: 'fallbackQueueMinutesPerOrder', label: 'Queue: minutes per order ahead', min: 0, max: 15, step: 0.5, helperText: 'Default 2.' },
+      { key: 'fallbackQueueMinutesPerOrder', label: 'Queue: minutes per order ahead', min: 0, max: 15, step: 0.5, helperText: 'Used until the kitchen has enough measured data (the minimum-orders setting above): then its real minutes per order during busy periods are used. Default 2.' },
       { key: 'fallbackQueueCapMinutes', label: 'Queue: maximum (minutes)', min: 0, max: 120, int: true, helperText: 'Default 20.' },
       { key: 'fallbackRoadFactor', label: 'Road factor (road km per straight-line km)', min: 1, max: 3, step: 0.01, helperText: 'Only without a road route. Default 1.32.' },
       { key: 'fallbackSpeedKmh', label: 'Two-wheeler speed (km/h)', min: 5, max: 60, step: 0.5, helperText: 'Only without a road route. Default 23.' },
@@ -78,5 +85,11 @@ export function validateDeliveryEta(form = {}) {
   const lo = payload.fallbackPrepMinMinutes;
   const hi = payload.fallbackPrepMaxMinutes;
   if (lo != null && hi != null && lo > hi) errors.fallbackPrepMaxMinutes = 'Must be at least the minimum.';
+  // Road distance is never shorter than the straight line, so 0 < factor < 1 would refuse almost every address.
+  const road = payload.maxRoadDistanceFactor;
+  if (road != null && road !== 0 && road < 1) {
+    errors.maxRoadDistanceFactor = 'Use 0 (off) or a value from 1 to 3.';
+    delete payload.maxRoadDistanceFactor;
+  }
   return { errors, payload };
 }

@@ -24,4 +24,13 @@ describe('Settings > Delivery time', () => {
     expect(errors.handoverMinutes).toBe('Between 0 and 15.');
     expect(errors.fallbackPrepMaxMinutes).toBe('Must be at least the minimum.');
   });
+
+  it('road distance factor: 0 turns it off, 1-3 allowed, anything between 0 and 1 refused', () => {
+    expect(validateDeliveryEta({ maxRoadDistanceFactor: '0' }).payload).toEqual({ maxRoadDistanceFactor: 0 });
+    expect(validateDeliveryEta({ maxRoadDistanceFactor: '1.5' }).payload).toEqual({ maxRoadDistanceFactor: 1.5 });
+    const bad = validateDeliveryEta({ maxRoadDistanceFactor: '0.5' });
+    expect(bad.errors.maxRoadDistanceFactor).toBe('Use 0 (off) or a value from 1 to 3.');
+    expect(bad.payload).toEqual({});
+    expect(validateDeliveryEta({ maxRoadDistanceFactor: '4' }).errors.maxRoadDistanceFactor).toBe('Between 0 and 3.');
+  });
 });
