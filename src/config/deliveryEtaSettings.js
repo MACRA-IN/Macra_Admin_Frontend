@@ -11,10 +11,12 @@
 export const DELIVERY_ETA_GROUPS = [
   {
     title: 'Estimate policy',
-    description: 'Applied to every estimate the customer app shows (home, cart, checkout and order tracking).',
+    description: 'Delivery time = time to take the order + the longer of (preparation + queue) and (rider assignment + rider road time to the kitchen) + handover + road time to the customer. Road times come from Google with live traffic; straight-line guesses are never used.',
     fields: [
+      { key: 'orderAcceptMinutes', label: 'Time to take the order (minutes)', min: 0, max: 15, step: 0.5, helperText: 'Added before preparation. Default 1.' },
+      { key: 'fixedPrepMinutes', label: 'Preparation time for every order (minutes)', min: 0, max: 60, step: 0.5, helperText: 'Default 5. Set 0 to use each dish\'s preparation time (and measured time) instead.' },
       { key: 'extraItemMinutes', label: 'Extra minutes per additional dish', min: 0, max: 10, step: 0.5, helperText: 'Added for each distinct dish after the longest one. Default 1.' },
-      { key: 'handoverMinutes', label: 'Handover at the door (minutes)', min: 0, max: 15, step: 0.5, helperText: 'Parking, lift, handing over the bag. Default 2.' },
+      { key: 'handoverMinutes', label: 'Handover at the door (minutes)', min: 0, max: 15, step: 0.5, helperText: 'Parking, lift, handing over the bag. Default 1.' },
       { key: 'etaBandMinutes', label: 'Range width (minutes)', min: 1, max: 30, int: true, helperText: 'Customers see "30-35 min": the estimate plus this width. Default 5.' },
       { key: 'lowConfidenceExtraBandMinutes', label: 'Extra width when data is missing (minutes)', min: 0, max: 30, int: true, helperText: 'Added to the range when a fallback value was used (no live rider or road data). Default 5.' },
       { key: 'staleGpsThresholdSeconds', label: 'Ignore rider GPS older than (seconds)', min: 10, max: 3600, int: true, helperText: 'Older positions are not used for the rider-to-kitchen time. Default 180.' },
@@ -45,8 +47,8 @@ export const DELIVERY_ETA_GROUPS = [
       { key: 'fallbackPrepMaxMinutes', label: 'Preparation clamp: maximum (minutes)', min: 1, max: 120, int: true, helperText: 'Default 25.' },
       { key: 'fallbackQueueMinutesPerOrder', label: 'Queue: minutes per order ahead', min: 0, max: 15, step: 0.5, helperText: 'Used until the kitchen has enough measured data (the minimum-orders setting above): then its real minutes per order during busy periods are used. Default 2.' },
       { key: 'fallbackQueueCapMinutes', label: 'Queue: maximum (minutes)', min: 0, max: 120, int: true, helperText: 'Default 20.' },
-      { key: 'fallbackRoadFactor', label: 'Road factor (road km per straight-line km)', min: 1, max: 3, step: 0.01, helperText: 'Only without a road route. Default 1.32.' },
-      { key: 'fallbackSpeedKmh', label: 'Two-wheeler speed (km/h)', min: 5, max: 60, step: 0.5, helperText: 'Only without a road route. Default 23.' },
+      { key: 'fallbackRoadFactor', label: 'Road factor (road km per straight-line km)', min: 1, max: 3, step: 0.01, helperText: 'Not used for the customer estimate any more (road times only). Default 1.32.' },
+      { key: 'fallbackSpeedKmh', label: 'Two-wheeler speed (km/h)', min: 5, max: 60, step: 0.5, helperText: 'Not used for the customer estimate any more (road times only). Default 23.' },
       { key: 'fallbackDispatchFreeRiderMinutes', label: 'Assignment time, free rider (minutes)', min: 0, max: 30, int: true, helperText: 'Default 1.' },
       { key: 'fallbackDispatchBusyMinutes', label: 'Assignment time, all riders busy (minutes)', min: 0, max: 30, int: true, helperText: 'Default 3.' },
       { key: 'fallbackDispatchNoRiderMinutes', label: 'Assignment time, no rider online (minutes)', min: 0, max: 30, int: true, helperText: 'Default 3.' },

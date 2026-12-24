@@ -97,6 +97,7 @@ Stage B will connect the application to the Express/Neon PostgreSQL backend.
 - [x] **Settings (`/settings`):** System parameters, city/zone definitions, tax slabs, payment gateway references, mock simulator controls
 - [x] **Settings → Invoice:** seller details printed on customer bills (legal name, GSTIN, PAN, FSSAI, SAC), format checks, warnings (Bill of Supply / FSSAI / GST charged without GSTIN); saves are audited (`INVOICE_CONFIG_UPDATED`)
 - [x] **Settings → Delivery time:** road-distance limit for radius kitchens (`maxRoadDistanceFactor`, 0 = off); the queue setting is now a fallback for kitchens without measured throughput
+- [x] **Settings → Delivery time:** owner formula fields `orderAcceptMinutes` (1) and `fixedPrepMinutes` (5, 0 = per-dish prep); handover default 1; road factor / speed marked unused for the customer estimate
 
 ---
 
