@@ -37,8 +37,8 @@ export function formatRadius(meters) {
  */
 export function parseRadiusKm(input, { minRadiusMeters = 500, maxRadiusMeters = 15000 } = {}) {
   const raw = String(input ?? '').trim().replace(',', '.');
-  if (!raw) return { error: 'Enter a delivery radius.' };
-  if (!/^\d+(\.\d{1,2})?$/.test(raw)) return { error: 'Use a number in kilometres, up to 2 decimals (for example 2.5).' };
+  if (!raw) return { error: 'Enter a maximum road delivery distance.' };
+  if (!/^\d+(\.\d{1,2})?$/.test(raw)) return { error: 'Use a number in kilometres, up to 2 decimals (for example 2 or 2.5).' };
   const meters = Math.round(Number(raw) * 1000);
   if (meters < minRadiusMeters || meters > maxRadiusMeters) {
     return { error: `Choose between ${formatRadius(minRadiusMeters)} and ${formatRadius(maxRadiusMeters)}.` };
@@ -54,9 +54,10 @@ export const metersToKmInput = (meters) => {
 
 /** Human text for the confirmation dialog. */
 export function describeChange(kitchenName, fromMeters, toMeters, enabled) {
-  if (!enabled) return `Radius delivery will be turned off for ${kitchenName}. Customers will be matched by its existing service zone only.`;
+  if (!enabled) return `Road-distance delivery will be turned off for ${kitchenName}. Customers will be matched by its existing service zone only.`;
   const to = formatRadius(toMeters);
-  const zones = buildZones(toMeters).length;
   const from = fromMeters ? `from ${formatRadius(fromMeters)} ` : '';
-  return `Change the delivery radius for ${kitchenName} ${from}to ${to} (${zones} ${zones === 1 ? 'zone' : 'zones'}). New orders and address checks use it immediately. Orders already placed are not affected.`;
+  return `Change the maximum two-wheeler road delivery distance for ${kitchenName} ${from}to ${to}. New orders and address checks use it immediately. Existing confirmed orders are not affected.`;
 }
+
+export const COVERAGE_APPROX_NOTE = 'Coverage area visualization is approximate. Individual address two-wheeler road route validation is authoritative.';
