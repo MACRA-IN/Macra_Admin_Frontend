@@ -130,3 +130,27 @@
   }
 }
 
+/* Touch screens: forms that keep their Cancel/Save row inside the body get that row pinned
+   to the bottom of the scroll area, so it stays reachable with the keyboard open */
+@media (max-width: 1023px), (pointer: coarse) {
+  .content > form > :last-child:has(> button) {
+    position: sticky;
+    bottom: calc(-1 * var(--space-6));
+    z-index: 1;
+    margin: 0 calc(-1 * var(--space-6)) calc(-1 * var(--space-6)) !important;
+    padding: var(--space-3) var(--space-6) max(var(--space-3), env(safe-area-inset-bottom));
+    background-color: var(--surface);
+    border-top: 1px solid var(--border);
+    flex-wrap: wrap;
+  }
+}
+@media (max-width: 639px) {
+  .content > form > :last-child:has(> button) {
+    bottom: calc(-1 * var(--space-4));
+    margin: 0 calc(-1 * var(--space-4)) calc(-1 * var(--space-4)) !important;
+    padding: var(--space-3) var(--space-4) max(var(--space-3), env(safe-area-inset-bottom));
+  }
+  .content > form > :last-child:has(> button) > button {
+    flex: 1 1 140px;
+  }
+}
