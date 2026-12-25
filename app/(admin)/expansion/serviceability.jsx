@@ -1,7 +1,7 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { useRouter } from 'expo-router';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { ArrowLeft, Bike, Lock, MapPin, RefreshCw, Route, Search, Trash2 } from 'lucide-react';
+import { ArrowLeft, Bike, Lock, MapPin, RefreshCw, Route, Search } from 'lucide-react';
 
 import { kitchensService } from '../../../src/services';
 import { useAuth } from '../../../src/auth/AuthContext';
@@ -28,13 +28,6 @@ const formatWhen = (iso) => {
   if (!iso) return null;
   const d = new Date(iso);
   return Number.isNaN(d.getTime()) ? null : d.toLocaleString('en-IN', { dateStyle: 'medium', timeStyle: 'short' });
-};
-
-const formatDuration = (seconds) => {
-  const s = Number(seconds);
-  if (!Number.isFinite(s) || s <= 0) return '—';
-  const mins = Math.max(1, Math.round(s / 60));
-  return `${mins} min`;
 };
 
 function coveragePill(k) {
@@ -245,11 +238,6 @@ function CoverageEditor({ kitchen, limits, canEdit, onSaved }) {
   const [confirming, setConfirming] = useState(false);
   const [serverError, setServerError] = useState('');
 
-  // Test Address state (transient — never persisted to DB)
-  const [testAddress, setTestAddress] = useState('');
-  const [routeError, setRouteError] = useState('');
-  const [testedRoutes, setTestedRoutes] = useState([]);
-
   const parsed = parseRadiusKm(kmInput, limits);
   const previewLimitMeters = parsed.meters ?? initialLimitMeters;
   const hasLocation = Boolean(kitchen.center);
@@ -289,34 +277,6 @@ function CoverageEditor({ kitchen, limits, canEdit, onSaved }) {
       }
     },
   });
-
-  const routeCheckMutation = useMutation({
-    mutationFn: (addr) =>
-      kitchensService.checkCoverageRoute(kitchen.kitchenId, {
-        address: addr,
-        limitMetersOverride: !parsed.error ? parsed.meters : undefined,
-      }),
-    onSuccess: (res) => {
-      setRouteError('');
-      const result = res?.data;
-      if (!result) return;
-      setTestedRoutes((prev) => [{ ...result, id: `${Date.now()}-${Math.random().toString(36).slice(2, 6)}` }, ...prev.slice(0, 4)]);
-    },
-    onError: (err) => {
-      setRouteError(err?.message || 'Could not calculate the two-wheeler route for this address.');
-    },
-  });
-
-  const handleCheckRoute = (e) => {
-    e.preventDefault();
-    const trimmed = testAddress.trim();
-    if (!trimmed) {
-      setRouteError('Enter a delivery address to check.');
-      return;
-    }
-    setRouteError('');
-    routeCheckMutation.mutate(trimmed);
-  };
 
   const updated = formatWhen(kitchen.updatedAt);
 
@@ -377,11 +337,10 @@ function CoverageEditor({ kitchen, limits, canEdit, onSaved }) {
         </div>
       </header>
 
-      {/* Interactive Street Map (Valhalla OSM GeoJSON Polygon + Google Maps Two-Wheeler Routes) */}
+      {/* Interactive Street Map (Valhalla OSM GeoJSON Polygon) */}
       <CoveragePreview
         center={kitchen.center}
         kitchenName={kitchen.name}
-        routes={testedRoutes}
         isochroneGeoJson={isochroneGeoJson}
         isochroneLoading={isochroneLoading}
         isochroneError={isochroneError}
@@ -523,112 +482,6 @@ function CoverageEditor({ kitchen, limits, canEdit, onSaved }) {
           {serverError}
         </p>
       ) : null}
-
-      {/* Divider */}
-      <hr style={{ border: 0, borderTop: '1px solid var(--border)', margin: '2px 0' }} />
-
-      {/* Test an address */}
-      <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
-        <form onSubmit={handleCheckRoute} style={{ display: 'flex', alignItems: 'center', gap: 12, flexWrap: 'wrap' }}>
-          <label htmlFor="test-address-input" style={{ fontSize: 14, fontWeight: 600, color: 'var(--text-strong)', whiteSpace: 'nowrap' }}>
-            Test an address
-          </label>
-          <div style={{ flex: 1, minWidth: 220, position: 'relative' }}>
-            <MapPin size={15} color="#94A3B8" style={{ position: 'absolute', left: 12, top: '50%', transform: 'translateY(-50%)', pointerEvents: 'none' }} />
-            <input
-              id="test-address-input"
-              type="text"
-              value={testAddress}
-              onChange={(e) => {
-                setTestAddress(e.target.value);
-                setRouteError('');
-              }}
-              placeholder="Enter a delivery address (e.g., SR Nagar, Hyderabad)"
-              style={{
-                width: '100%',
-                height: 44,
-                paddingLeft: 36,
-                paddingRight: 12,
-                borderRadius: 10,
-                border: '1px solid var(--border)',
-                fontSize: 14,
-                color: 'var(--text-strong)',
-                background: '#FFFFFF',
-                outline: 'none',
-                boxSizing: 'border-box',
-              }}
-            />
-          </div>
-          <Button
-            type="submit"
-            variant="outline"
-            isLoading={routeCheckMutation.isPending}
-            disabled={!hasLocation}
-            style={{ height: 44, paddingLeft: 18, paddingRight: 18, borderRadius: 10, borderColor: '#FF2D8D', color: '#E60064', fontWeight: 600 }}
-          >
-            Check route
-          </Button>
-        </form>
-
-        {routeError ? (
-          <p role="alert" style={{ fontSize: 13, color: 'var(--danger)', background: 'var(--danger-bg)', padding: '9px 12px', borderRadius: 8, margin: 0 }}>
-            {routeError}
-          </p>
-        ) : null}
-
-        {testedRoutes.length > 0 ? (
-          <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-              <span style={{ fontSize: 12.5, fontWeight: 600, color: 'var(--text-muted)' }}>
-                Tested two-wheeler routes ({testedRoutes.length})
-              </span>
-              <button
-                type="button"
-                onClick={() => setTestedRoutes([])}
-                style={{ display: 'inline-flex', alignItems: 'center', gap: 4, border: 0, background: 'transparent', fontSize: 12, color: 'var(--text-muted)', cursor: 'pointer' }}
-              >
-                <Trash2 size={13} />
-                Clear
-              </button>
-            </div>
-
-            {testedRoutes.map((r) => {
-              const ok = Boolean(r.eligible);
-              return (
-                <div
-                  key={r.id}
-                  style={{
-                    display: 'flex',
-                    justifyContent: 'space-between',
-                    alignItems: 'center',
-                    gap: 12,
-                    flexWrap: 'wrap',
-                    padding: '10px 14px',
-                    borderRadius: 10,
-                    background: ok ? '#F0FDF4' : '#FEF2F2',
-                    border: `1px solid ${ok ? '#BBF7D0' : '#FECACA'}`,
-                    fontSize: 13,
-                  }}
-                >
-                  <div style={{ minWidth: 0, flex: 1 }}>
-                    <div style={{ fontWeight: 600, color: '#1F1F1F', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
-                      {r.customerLocation?.address || `${r.customerLocation?.latitude}, ${r.customerLocation?.longitude}`}
-                    </div>
-                    <div style={{ color: '#4B5563', fontSize: 12, marginTop: 2 }}>
-                      Road distance: <strong>{r.roadDistanceMeters != null ? `${r.roadDistanceMeters.toLocaleString('en-IN')} m (${formatRadius(r.roadDistanceMeters)})` : 'No route'}</strong>
-                      {' · '}Duration: <strong>{formatDuration(r.durationSeconds)}</strong>
-                      {' · '}Limit: <strong>{formatRadius(r.maxDeliveryRoadDistanceMeters)}</strong>
-                    </div>
-                  </div>
-                  <span style={{ fontWeight: 700, fontSize: 12, padding: '4px 10px', borderRadius: 999, color: ok ? '#15803D' : '#B91C1C', background: ok ? '#DCFCE7' : '#FEE2E2', whiteSpace: 'nowrap' }}>
-                    {ok ? 'Eligible' : (r.reason === 'NO_NAVIGABLE_ROUTE' ? 'No route' : 'Outside coverage')}
-                  </span>
-                </div>
-              );
-            })}
-          </div>
-        ) : null}
-      </div>
 
       <ConfirmDialog
         isOpen={confirming}

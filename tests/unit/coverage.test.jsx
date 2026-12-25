@@ -168,19 +168,11 @@ describe('Delivery coverage page', () => {
     );
   });
 
-  it('checks an address route and renders Eligible result', async () => {
+  it('does not render Test an address section', async () => {
     renderPage();
     await screen.findByRole('heading', { name: 'Ameerpet Kitchen' });
-    fireEvent.change(screen.getByLabelText('Test an address'), { target: { value: 'SR Nagar, Hyderabad' } });
-    await act(async () => fireEvent.click(screen.getByRole('button', { name: 'Check route' })));
-    await waitFor(() =>
-      expect(checkCoverageRoute).toHaveBeenCalledWith('DS000002', {
-        address: 'SR Nagar, Hyderabad',
-        limitMetersOverride: 2000,
-      })
-    );
-    expect(await screen.findByText('Eligible')).toBeTruthy();
-    expect(screen.getByText(/1,800 m/)).toBeTruthy();
+    expect(screen.queryByLabelText('Test an address')).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Check route' })).toBeNull();
   });
 
   it('blocks out-of-range road distance values', async () => {
