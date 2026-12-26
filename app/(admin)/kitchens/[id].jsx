@@ -694,8 +694,8 @@ export default function KitchenDetailPage() {
                         {dish.availableQuantity}{dish.salesLimit != null ? ` / ${dish.salesLimit}` : ''}
                       </td>
                       <td style={{ padding: '12px 14px' }}>
-                        <StatusBadge variant={dish.status === 'AVAILABLE' ? 'success' : 'danger'}>
-                          {dish.status}
+                        <StatusBadge variant={dish.status === 'AVAILABLE' && Number(dish.availableQuantity) > 0 ? 'success' : 'danger'}>
+                          {dish.status === 'AVAILABLE' && Number(dish.availableQuantity) <= 0 ? 'OUT_OF_STOCK' : dish.status}
                         </StatusBadge>
                       </td>
                     </tr>
