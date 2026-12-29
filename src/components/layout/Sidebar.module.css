@@ -1,7 +1,11 @@
 .sidebar {
   width: var(--sidebar-width, 272px);
   min-width: var(--sidebar-width, 272px);
-  min-height: 100vh;
+  /* Exactly one screen tall; a long menu scrolls inside itself. A min-height alone let the menu
+     grow past the window (e.g. 125% zoom), which scrolled the whole page and cut off the content. */
+  height: 100vh;
+  height: 100dvh;
+  min-height: 0;
   background-color: #0F1015;
   color: #FFFFFF;
   display: flex;

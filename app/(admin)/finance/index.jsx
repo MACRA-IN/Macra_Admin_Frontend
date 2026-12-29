@@ -32,7 +32,7 @@ export default function FinanceOverviewPage() {
           </p>
         </div>
 
-        <div style={{ display: 'flex', gap: '12px' }}>
+        <div style={{ display: 'flex', gap: '12px', flexWrap: 'wrap' }}>
           <Button
             variant="outline"
             onClick={() => router.push('/finance/cod')}
