@@ -10,4 +10,12 @@ export const financeApiService = {
   listCodCollections: (params = {}) => apiClient.get('/finance/cod', { params }),
   settleCodCollections: ({ orderIds, reference, notes, reason }) =>
     apiClient.post('/finance/cod/settle', { orderIds, reference, notes, reason }),
+
+  reconcileOrderPayment: (orderId) =>
+    apiClient.post(`/finance/payments/${encodeURIComponent(orderId)}/reconcile`),
+  refundOrderPayment: (orderId, { amountPaise, reason }) =>
+    apiClient.post(`/finance/payments/${encodeURIComponent(orderId)}/refund`, {
+      ...(amountPaise != null ? { amountPaise } : {}),
+      reason,
+    }),
 };
