@@ -34,10 +34,10 @@ function adminUserFromSession(session) {
     phone: staff.phone,
     firstName,
     lastName: rest.join(' '),
-    // Backend authorizes the console for SUPER_ADMIN and ORGANIZATION_ADMIN alike (authorizeKitchenRoles).
-    role: ROLES.SUPER_ADMIN,
+    // Keep the actual backend role so ORGANIZATION_ADMIN does not bypass client RBAC checks.
+    role: staff.role === ROLES.SUPER_ADMIN ? ROLES.SUPER_ADMIN : staff.role,
     backendRole: staff.role,
-    cityIds: ['*'],
+    cityIds: staff.role === ROLES.SUPER_ADMIN ? ['*'] : (Array.isArray(staff.assignedCities) ? staff.assignedCities : ['*']),
     isActive: staff.isActive,
     permVersion: 1,
     lastLoginAt: new Date().toISOString(),

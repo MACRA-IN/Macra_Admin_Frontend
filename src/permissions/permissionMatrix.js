@@ -24,6 +24,24 @@ export const PERMISSION_MATRIX = {
     settings: ['view', 'edit'],
   },
 
+  ORGANIZATION_ADMIN: {
+    dashboard: ['view', 'export'],
+    orders: ['view', 'create', 'edit', 'approve', 'export'],
+    catalog: ['view', 'create', 'edit', 'approve', 'publish'],
+    pricing: ['view', 'create', 'edit'],
+    analytics: ['view', 'export'],
+    kitchens: ['view', 'create', 'edit', 'approve'],
+    raiders: ['view', 'create', 'edit', 'approve'],
+    customers: ['view', 'edit'],
+    expansion: ['view', 'edit', 'approve'],
+    finance: ['view', 'export'],
+    support: ['view', 'create', 'edit', 'approve'],
+    notifications: ['view', 'create', 'edit'],
+    adminUsers: ['view'],
+    auditLogs: ['view', 'export'],
+    settings: ['view'],
+  },
+
   [ROLES.OPERATIONS_MANAGER]: {
     dashboard: ['view'],
     orders: ['view', 'edit', 'export'], // Kitchen/raider reassign, cancel

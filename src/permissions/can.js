@@ -15,6 +15,14 @@ export function can(user, module, action = 'view') {
   if (!user || !user.role) return false;
   if (user.role === ROLES.SUPER_ADMIN) return true;
 
+  // Prefer server-loaded effective permissions when available.
+  if (user.permissions && typeof user.permissions === 'object') {
+    const serverActions = user.permissions[module];
+    if (Array.isArray(serverActions)) {
+      return serverActions.includes(action);
+    }
+  }
+
   const rolePermissions = PERMISSION_MATRIX[user.role];
   if (!rolePermissions) return false;
 
