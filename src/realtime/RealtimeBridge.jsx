@@ -56,24 +56,41 @@ export function RealtimeBridge() {
     const offConnect = realtimeClient.subscribe('connection', (state) => {
       if (state?.connected) refresh(); // catch up after a reconnect
     });
-    const offCreated = realtimeClient.subscribe('order:created', (payload) => {
-      if (payload?.orderCode) {
-        pushNotification(
-          `New order #${payload.orderCode}`,
-          payload.totalAmount != null
-            ? `${payload.storeName || 'Kitchen'} · ₹${payload.totalAmount}`
-            : `Order placed at ${payload.storeName || 'kitchen'}`,
-          'info'
-        );
+    const seenEvents = new Set();
+    const once = (key) => {
+      if (!key) return true;
+      if (seenEvents.has(key)) return false;
+      seenEvents.add(key);
+      if (seenEvents.size > 200) {
+        const first = seenEvents.values().next().value;
+        seenEvents.delete(first);
       }
+      return true;
+    };
+    const pushNewOrder = (payload) => {
+      if (!payload?.orderCode || payload.status === 'PENDING_PAYMENT') return;
+      if (!once(`new-order:${payload.orderCode}`)) return;
+      pushNotification(
+        `New order #${payload.orderCode}`,
+        payload.totalAmount != null
+          ? `${payload.storeName || 'Kitchen'} · ₹${payload.totalAmount}`
+          : `Order placed at ${payload.storeName || 'kitchen'}`,
+        'info'
+      );
+    };
+    const offCreated = realtimeClient.subscribe('order:created', (payload) => {
+      pushNewOrder(payload);
     });
     const offPaid = realtimeClient.subscribe('order:paid', (payload) => {
       if (payload?.status === 'CONFIRMED') {
-        addToast?.({ type: 'info', title: 'Order confirmed', message: `Order ${payload.orderCode} confirmed.`, duration: 5000 });
+        pushNewOrder(payload);
+        if (once(`toast-confirmed:${payload.orderCode}`)) {
+          addToast?.({ type: 'info', title: 'Order confirmed', message: `Order ${payload.orderCode} confirmed.`, duration: 5000 });
+        }
       }
     });
     const offReady = realtimeClient.subscribe('order:ready', (payload) => {
-      if (payload?.orderCode) {
+      if (payload?.orderCode && once(`ready:${payload.orderCode}`)) {
         pushNotification(
           `Order #${payload.orderCode} ready`,
           `${payload.storeName || 'Kitchen'} marked order ready for rider pickup`,
@@ -82,7 +99,7 @@ export function RealtimeBridge() {
       }
     });
     const offCancelled = realtimeClient.subscribe('order:cancelled', (payload) => {
-      if (payload?.orderCode) {
+      if (payload?.orderCode && once(`cancelled:${payload.orderCode}`)) {
         pushNotification(
           `Order #${payload.orderCode} cancelled`,
           payload.reason || 'Order was cancelled',
