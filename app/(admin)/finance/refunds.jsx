@@ -4,11 +4,12 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { ArrowLeft, RefreshCw, RotateCcw } from 'lucide-react';
 import { financeApiService } from '../../../src/services/api/finance.api';
 import { Button } from '../../../src/components/common/Button';
-import { Badge } from '../../../src/components/common/Badge';
+import { StatusBadge } from '../../../src/components/common/StatusBadge';
 import { Modal } from '../../../src/components/common/Modal';
-import { useToast } from '../../../src/context/ToastContext';
-import { useCity } from '../../../src/context/CityContext';
-import { formatPaiseToINR, formatDateIST } from '../../../src/utils/format';
+import { useToast } from '../../../src/components/common/Toast';
+import { useAuth } from '../../../src/auth/AuthContext';
+import { formatCurrency } from '../../../src/utils/format';
+import { formatDate } from '../../../src/utils/dates';
 
 const REFUNDABLE_STATUSES = ['CAPTURED', 'PARTIALLY_REFUNDED', 'REFUND_REQUIRED'];
 const QUEUE_STATUSES = ['REFUND_REQUIRED', 'REFUND_PENDING', 'PARTIALLY_REFUNDED', 'REFUNDED', 'REFUND_FAILED'];
@@ -23,7 +24,7 @@ function statusVariant(status) {
 export default function RefundsPage() {
   const router = useRouter();
   const queryClient = useQueryClient();
-  const { activeCityId } = useCity();
+  const { activeCityId } = useAuth();
   const { addToast } = useToast();
   const [filter, setFilter] = useState('QUEUE');
   const [target, setTarget] = useState(null);
@@ -51,7 +52,7 @@ export default function RefundsPage() {
       queryClient.invalidateQueries({ queryKey: ['financeTransactions'] });
     },
     onError: (err) => {
-      addToast?.({ type: 'error', title: 'Reconcile failed', message: err?.message || 'Unable to reconcile payment.' });
+      addToast?.({ type: 'danger', title: 'Reconcile failed', message: err?.message || 'Unable to reconcile payment.' });
     },
   });
 
@@ -70,7 +71,7 @@ export default function RefundsPage() {
       queryClient.invalidateQueries({ queryKey: ['financeTransactions'] });
     },
     onError: (err) => {
-      addToast?.({ type: 'error', title: 'Refund failed', message: err?.message || 'Unable to initiate refund.' });
+      addToast?.({ type: 'danger', title: 'Refund failed', message: err?.message || 'Unable to initiate refund.' });
     },
   });
 
@@ -146,15 +147,15 @@ export default function RefundsPage() {
                   <tr key={txn.id} style={{ borderBottom: '1px solid var(--border)' }}>
                     <td style={{ padding: '12px 16px', fontWeight: 600 }}>{txn.orderId}</td>
                     <td style={{ padding: '12px 16px' }}>{txn.customerName || '—'}</td>
-                    <td style={{ padding: '12px 16px' }}>{formatPaiseToINR(txn.grossPaise || 0)}</td>
+                    <td style={{ padding: '12px 16px' }}>{formatCurrency(txn.grossPaise || 0)}</td>
                     <td style={{ padding: '12px 16px', fontSize: '12px', color: 'var(--text-muted)' }}>
                       {txn.razorpayPaymentId || '—'}
                     </td>
                     <td style={{ padding: '12px 16px' }}>
-                      <Badge variant={statusVariant(txn.paymentStatus)}>{txn.paymentStatus}</Badge>
+                      <StatusBadge status={txn.paymentStatus} variant={statusVariant(txn.paymentStatus)} />
                     </td>
                     <td style={{ padding: '12px 16px', color: 'var(--text-muted)', fontSize: '12px' }}>
-                      {txn.createdAt ? formatDateIST(txn.createdAt) : '—'}
+                      {txn.createdAt ? formatDate(txn.createdAt) : '—'}
                     </td>
                     <td style={{ padding: '12px 16px', textAlign: 'right' }}>
                       <div style={{ display: 'inline-flex', gap: '8px' }}>
@@ -196,7 +197,7 @@ export default function RefundsPage() {
         <div style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
           <p style={{ fontSize: '14px', color: 'var(--text-muted)' }}>
             This will submit a Razorpay refund for up to{' '}
-            <strong style={{ color: 'var(--text-strong)' }}>{formatPaiseToINR(target?.grossPaise || 0)}</strong>.
+            <strong style={{ color: 'var(--text-strong)' }}>{formatCurrency(target?.grossPaise || 0)}</strong>.
             The order is atomically locked before calling Razorpay to prevent duplicate refunds.
           </p>
           <div>
